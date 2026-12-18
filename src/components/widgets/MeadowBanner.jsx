@@ -1,0 +1,805 @@
+import { useEffect, useState } from 'react';
+import { Flame, Moon, Sparkles, Sun, Sunrise, Sunset } from 'lucide-react';
+import { getTodayKey, PASTEL_THEMES, useBloom } from '../../context/BloomContext';
+
+const SKY_PRESETS = {
+  dawn: {
+    label: 'Dawn',
+    icon: Sunrise,
+    isLightSky: true,
+    gradient: 'linear-gradient(180deg, #7AB6E6 0%, #ACD8F3 50%, #F8E5D2 100%)',
+    mountain: '#9EBEC0',
+    shoreHill: '#8AB692',
+    lakeTop: '#D8EAF5',
+    lakeBottom: '#B5D9EC',
+    shimmer: '#FFF6D6',
+    midHill: '#7BB07E',
+    fgHill: '#558B60',
+    textColor: '#1E3446',
+    subColor: '#375267',
+    sunCy: 96,
+    sunOpacity: 0.94,
+  },
+  day: {
+    label: 'Day',
+    icon: Sun,
+    isLightSky: true,
+    gradient: 'linear-gradient(180deg, #68ADE3 0%, #99CCF0 48%, #D4ECF8 100%)',
+    mountain: '#9AC0AE',
+    shoreHill: '#84B48B',
+    lakeTop: '#CFE8F5',
+    lakeBottom: '#A9D5EC',
+    shimmer: '#FFF9DF',
+    midHill: '#7BB07E',
+    fgHill: '#558B60',
+    textColor: '#1E3446',
+    subColor: '#375267',
+    sunCy: 84, // 28% of 300
+    sunOpacity: 1,
+  },
+  sunset: {
+    label: 'Sunset',
+    icon: Sunset,
+    isLightSky: false,
+    gradient: 'linear-gradient(180deg, #2D2352 0%, #86426E 38%, #DE7563 74%, #F9C67E 100%)',
+    mountain: '#504261',
+    shoreHill: '#465B4B',
+    lakeTop: '#CC8A96',
+    lakeBottom: '#93627B',
+    shimmer: '#FDE4AB',
+    midHill: '#3E5142',
+    fgHill: '#2B3B2E',
+    textColor: '#FFF8F0',
+    subColor: '#F9DEC7',
+    sunCy: 146,
+    sunOpacity: 0.96,
+  },
+  night: {
+    label: 'Night',
+    icon: Moon,
+    isLightSky: false,
+    gradient: 'linear-gradient(180deg, #090D22 0%, #141C44 44%, #1E2E5A 78%, #274066 100%)',
+    mountain: '#18243E',
+    shoreHill: '#1C2F34',
+    lakeTop: '#1D3156',
+    lakeBottom: '#13223F',
+    shimmer: '#EFE7C4',
+    midHill: '#182A2E',
+    fgHill: '#112022',
+    textColor: '#F7F8FC',
+    subColor: '#CBD5E8',
+    sunCy: 210,
+    sunOpacity: 0,
+  },
+};
+
+function getAutoSky() {
+  const hr = new Date().getHours();
+  if (hr >= 5 && hr < 8) return 'dawn';
+  if (hr >= 8 && hr < 16) return 'day';
+  if (hr >= 16 && hr < 20) return 'sunset';
+  return 'night';
+}
+
+function getDynamicGreeting(activeSky, savedSky) {
+  const hr = new Date().getHours();
+  if (activeSky === 'sunset' || activeSky === 'night') return 'Good evening';
+  if (activeSky === 'dawn') return 'Good morning';
+  if ((!savedSky || savedSky === 'auto' || savedSky === 'day') && hr >= 12 && hr < 17) {
+    return 'Good afternoon';
+  }
+  return 'Good morning';
+}
+
+// Distributed across foreground hill with clear gaps around sailboat (410–434), sun shimmer (726–784), and cottage (970–1004)
+const FLOWER_SLOTS = [
+  { x: 64, y: 272, stem: 62, variant: 'lavender' },
+  { x: 142, y: 268, stem: 68, variant: 'cosmos' },
+  { x: 222, y: 274, stem: 58, variant: 'tulip' },
+  { x: 298, y: 266, stem: 72, variant: 'white-sage' },
+  { x: 360, y: 272, stem: 64, variant: 'buttercup' },
+  { x: 468, y: 268, stem: 70, variant: 'lavender' },
+  { x: 542, y: 274, stem: 60, variant: 'cosmos' },
+  { x: 616, y: 267, stem: 72, variant: 'tulip' },
+  { x: 688, y: 273, stem: 65, variant: 'white-sage' },
+  { x: 810, y: 269, stem: 69, variant: 'buttercup' },
+  { x: 868, y: 274, stem: 62, variant: 'cosmos' },
+  { x: 924, y: 268, stem: 70, variant: 'lavender' },
+  { x: 1038, y: 274, stem: 60, variant: 'tulip' },
+  { x: 1098, y: 267, stem: 72, variant: 'white-sage' },
+  { x: 1158, y: 273, stem: 64, variant: 'cosmos' },
+];
+
+// Softly grouped pairs & trios of foreground grass tufts (not rigid evenly spaced Vs)
+const SOFT_GRASS_GROUPS = [
+  { x: 34, y: 286, blades: [-4, 0, 5], tone: '#6B9E74' },
+  { x: 96, y: 278, blades: [-3, 3], tone: 'rgba(255, 255, 255, 0.14)' },
+  { x: 178, y: 290, blades: [-5, 0, 4], tone: '#6B9E74' },
+  { x: 256, y: 274, blades: [-3, 2], tone: 'rgba(255, 255, 255, 0.14)' },
+  { x: 340, y: 286, blades: [-4, 1, 5], tone: '#6B9E74' },
+  { x: 424, y: 279, blades: [-3, 3], tone: 'rgba(255, 255, 255, 0.14)' },
+  { x: 500, y: 291, blades: [-4, 0, 4], tone: '#6B9E74' },
+  { x: 582, y: 275, blades: [-2, 3], tone: 'rgba(255, 255, 255, 0.14)' },
+  { x: 660, y: 287, blades: [-5, 0, 4], tone: '#6B9E74' },
+  { x: 742, y: 278, blades: [-3, 3], tone: 'rgba(255, 255, 255, 0.14)' },
+  { x: 822, y: 289, blades: [-4, 1, 5], tone: '#6B9E74' },
+  { x: 902, y: 274, blades: [-3, 2], tone: 'rgba(255, 255, 255, 0.14)' },
+  { x: 978, y: 286, blades: [-4, 0, 5], tone: '#6B9E74' },
+  { x: 1054, y: 277, blades: [-3, 3], tone: 'rgba(255, 255, 255, 0.14)' },
+  { x: 1126, y: 288, blades: [-4, 0, 4], tone: '#6B9E74' },
+];
+
+const SUN_RAY_ANGLES = Array.from({ length: 18 }, (_, i) => i * 20);
+
+// Subtle, thin, varied sunlight shimmer lines beneath sun (x=756)
+const LAKE_SHIMMER_LINES = [
+  { x: 730, y: 192, w: 50, h: 1.2, op: 0.36 },
+  { x: 742, y: 196, w: 32, h: 1.1, op: 0.3 },
+  { x: 726, y: 201, w: 58, h: 1.3, op: 0.38 },
+  { x: 739, y: 206, w: 36, h: 1.1, op: 0.28 },
+  { x: 746, y: 211, w: 22, h: 1.2, op: 0.34 },
+  { x: 734, y: 216, w: 42, h: 1.1, op: 0.26 },
+  { x: 744, y: 221, w: 26, h: 1.1, op: 0.32 },
+  { x: 749, y: 226, w: 16, h: 1, op: 0.25 },
+];
+
+function resolveBotanicalType(habitFlower, slotVariant) {
+  if (habitFlower === 'lavender') return 'lavender';
+  if (habitFlower === 'tulip') return 'tulip';
+  if (habitFlower === 'cosmos') return 'cosmos';
+  if (habitFlower === 'bluebell') return 'lavender';
+  if (habitFlower === 'hollyhock') return 'white-sage';
+  if (habitFlower === 'daisy') return slotVariant || 'buttercup';
+  return slotVariant || 'cosmos';
+}
+
+function getBudTint(type, petalColor) {
+  if (type === 'lavender') return '#8D9AE0';
+  if (type === 'tulip') return '#F2BCA9';
+  if (type === 'white-sage') return '#E4EBE6';
+  if (type === 'buttercup') return '#F6C677';
+  return petalColor === '#8EB597' ? '#ECA5B6' : petalColor;
+}
+
+function MeadowBotanicalSlot({ x, y, stem, type, petalColor, completed, delayMs, swayDelayS }) {
+  const actualStem = completed ? stem : Math.max(34, Math.round(stem * 0.54));
+  const baseLiftY = completed ? y : y - 8;
+  const topY = -actualStem;
+  const stemTipY = completed && type === 'white-sage' ? topY + 6 : topY;
+
+  return (
+    <g transform={`translate(${x}, ${baseLiftY})`}>
+      <g
+        className={completed ? 'animate-bloom-pop' : undefined}
+        style={completed ? { transformOrigin: '0px 10px', animationDelay: `${delayMs}ms` } : undefined}
+      >
+        <g
+          className="animate-sway"
+          style={{ transformOrigin: '0px 10px', animationDelay: `${swayDelayS}s` }}
+        >
+          {/* Natural curving botanical stem (strokeWidth 3.5 for blooms, 2.6 for buds) */}
+          <path
+            d={`M 0 10 Q 3 ${10 - actualStem * 0.55} 0 ${stemTipY}`}
+            stroke="#4E8259"
+            strokeWidth={completed ? '3.5' : '2.6'}
+            strokeLinecap="round"
+            fill="none"
+          />
+
+          {/* Larger, rounder, softly pointed angled leaves attached smoothly to both sides */}
+          {completed ? (
+            <>
+              <path
+                d={`M -0.5 ${10 - actualStem * 0.34} C -10 ${4 - actualStem * 0.38}, -17 ${-4 - actualStem * 0.46}, -19 ${-12 - actualStem * 0.5} C -11 ${-10 - actualStem * 0.44}, -4 ${-2 - actualStem * 0.38}, -0.5 ${10 - actualStem * 0.34} Z`}
+                fill="#5A9265"
+              />
+              <path
+                d={`M 0.5 ${10 - actualStem * 0.5} C 10 ${4 - actualStem * 0.54}, 17 ${-4 - actualStem * 0.62}, 18 ${-12 - actualStem * 0.66} C 10 ${-10 - actualStem * 0.6}, 4 ${-2 - actualStem * 0.54}, 0.5 ${10 - actualStem * 0.5} Z`}
+                fill="#6BA476"
+              />
+            </>
+          ) : (
+            <>
+              <path
+                d={`M 0 ${topY + 12} C -7 ${topY + 6}, -11 ${topY - 2}, -10 ${topY - 9} C -4 ${topY - 5}, -1 ${topY + 3}, 0 ${topY + 12} Z`}
+                fill="#5A9265"
+              />
+              <path
+                d={`M 0 ${topY + 12} C 7 ${topY + 6}, 11 ${topY - 2}, 10 ${topY - 9} C 4 ${topY - 5}, 1 ${topY + 3}, 0 ${topY + 12} Z`}
+                fill="#6BA476"
+              />
+            </>
+          )}
+
+          {/* Anchored Head (~2.3x fuller botanical blooms or leaf-cradled colored bud) */}
+          <g transform={`translate(0, ${topY})`}>
+            {!completed ? (
+              <g>
+                {/* Pointed colored bud poking out neatly from the leaf cradle */}
+                <path
+                  d="M -4.2 3 C -5.5 -4, -2 -10.5, 0 -12.5 C 2 -10.5, 5.5 -4, 4.2 3 Q 0 5.5 -4.2 3 Z"
+                  fill={getBudTint(type, petalColor)}
+                />
+                <path d="M -4.5 2 Q 0 6 4.5 2 L 0 -1 Z" fill="#4E8259" />
+              </g>
+            ) : type === 'lavender' ? (
+              <g>
+                {/* Periwinkle Bluebell / Pansy: 6 overlapping lavender-blue petals + dotted indigo center */}
+                {[0, 60, 120, 180, 240, 300].map((deg, i) => (
+                  <ellipse
+                    key={deg}
+                    cx="0"
+                    cy="-9.5"
+                    rx="7.4"
+                    ry="10.2"
+                    fill={i % 2 === 0 ? '#8D9AE0' : '#A7B4F2'}
+                    opacity="0.95"
+                    transform={`rotate(${deg})`}
+                  />
+                ))}
+                <circle cx="0" cy="0" r="5.4" fill="#4F5B9E" />
+                {[
+                  [-2.1, -1.6],
+                  [2.2, -1.4],
+                  [0, -2.5],
+                  [-1.7, 1.8],
+                  [1.9, 1.6],
+                ].map(([dx, dy], i) => (
+                  <circle key={i} cx={dx} cy={dy} r="1" fill="#E6EBFF" />
+                ))}
+              </g>
+            ) : type === 'white-sage' ? (
+              <g>
+                {/* White Sage Spike: 14 overlapping muted sage-white/pale-mint ovals tapering to top */}
+                <line x1="0" y1="7" x2="0" y2="-24" stroke="#4E8259" strokeWidth="2.4" strokeLinecap="round" />
+                {[
+                  { dx: -4.8, dy: 2.5, rx: 4.8, ry: 3.4, rot: -22, fill: '#C8D6CE' },
+                  { dx: 4.8, dy: 1.5, rx: 4.8, ry: 3.4, rot: 22, fill: '#E4EBE6' },
+                  { dx: 0, dy: -0.5, rx: 4.6, ry: 3.5, rot: 0, fill: '#E4EBE6' },
+                  { dx: -4.5, dy: -3.5, rx: 4.4, ry: 3.2, rot: -24, fill: '#E4EBE6' },
+                  { dx: 4.5, dy: -4.5, rx: 4.4, ry: 3.2, rot: 24, fill: '#C8D6CE' },
+                  { dx: 0, dy: -6.5, rx: 4.2, ry: 3.2, rot: 0, fill: '#F0F5F2' },
+                  { dx: -4, dy: -9.5, rx: 4, ry: 3, rot: -22, fill: '#C8D6CE' },
+                  { dx: 4, dy: -10.5, rx: 4, ry: 3, rot: 22, fill: '#E4EBE6' },
+                  { dx: 0, dy: -12.8, rx: 3.8, ry: 3, rot: 0, fill: '#E4EBE6' },
+                  { dx: -3.2, dy: -15.5, rx: 3.4, ry: 2.6, rot: -18, fill: '#E4EBE6' },
+                  { dx: 3.2, dy: -16.2, rx: 3.4, ry: 2.6, rot: 18, fill: '#C8D6CE' },
+                  { dx: 0, dy: -18.8, rx: 3.2, ry: 2.8, rot: 0, fill: '#F0F5F2' },
+                  { dx: -2, dy: -21.5, rx: 2.6, ry: 2.5, rot: -10, fill: '#E4EBE6' },
+                  { dx: 0, dy: -24.2, rx: 2.4, ry: 3.2, rot: 0, fill: '#F2F7F4' },
+                ].map((ov, i) => (
+                  <ellipse
+                    key={i}
+                    cx={ov.dx}
+                    cy={ov.dy}
+                    rx={ov.rx}
+                    ry={ov.ry}
+                    transform={`rotate(${ov.rot} ${ov.dx} ${ov.dy})`}
+                    fill={ov.fill}
+                  />
+                ))}
+              </g>
+            ) : type === 'tulip' ? (
+              <g>
+                {/* Soft Peach Tulip: 3 subtle overlapping rounded petals curving inward at top */}
+                <path
+                  d="M -10 -1 C -13 -13, -7 -23, -1 -25 C 2 -18, 2 -8, -1 -1 Z"
+                  fill="#EBA58F"
+                />
+                <path
+                  d="M 10 -1 C 13 -13, 7 -23, 1 -25 C -2 -18, -2 -8, 1 -1 Z"
+                  fill="#F2BCA9"
+                />
+                <path
+                  d="M -6.5 -1 C -7 -15, -3 -24, 0 -26 C 3 -24, 7 -15, 6.5 -1 Q 0 3.5 -6.5 -1 Z"
+                  fill="#F6CAB9"
+                />
+                <path d="M -7 1 Q 0 6 7 1 L 0 -3 Z" fill="#4E8259" />
+              </g>
+            ) : type === 'buttercup' ? (
+              <g>
+                {/* Warm Orange-Gold Daisy / Buttercup */}
+                <circle cx="0" cy="1" r="4.5" fill="#4E8259" />
+                {[0, 45, 90, 135, 180, 225, 270, 315].map((deg, i) => (
+                  <ellipse
+                    key={deg}
+                    cx="0"
+                    cy="-9.2"
+                    rx="4.6"
+                    ry="8.6"
+                    fill={i % 2 === 0 ? '#F4B66D' : '#F8C988'}
+                    opacity="0.96"
+                    transform={`rotate(${deg})`}
+                  />
+                ))}
+                <circle cx="0" cy="0" r="5" fill="#E39D2E" />
+                <circle cx="-1.5" cy="-1.2" r="1" fill="#FDE69A" />
+                <circle cx="1.8" cy="1" r="0.9" fill="#FDE69A" />
+              </g>
+            ) : (
+              <g>
+                {/* Dusty Pink Cosmos: large rounded petals fanning around warm-yellow textured center */}
+                <circle cx="0" cy="1" r="4.5" fill="#4E8259" />
+                {[0, 45, 90, 135, 180, 225, 270, 315].map((deg, i) => (
+                  <ellipse
+                    key={deg}
+                    cx="0"
+                    cy="-9.6"
+                    rx="5"
+                    ry="9.2"
+                    fill={
+                      petalColor === '#8EB597'
+                        ? i % 2 === 0
+                          ? '#ECA2B5'
+                          : '#F5BAC9'
+                        : petalColor
+                    }
+                    opacity="0.95"
+                    transform={`rotate(${deg})`}
+                  />
+                ))}
+                <circle cx="0" cy="0" r="5.2" fill="#F6CE62" />
+                {[
+                  [-2, -1.4],
+                  [1.8, -1.6],
+                  [0, 1.8],
+                  [2.1, 1.2],
+                  [-1.6, 1.5],
+                ].map(([dx, dy], i) => (
+                  <circle key={i} cx={dx} cy={dy} r="0.95" fill="#D58E24" />
+                ))}
+              </g>
+            )}
+          </g>
+        </g>
+      </g>
+    </g>
+  );
+}
+
+export default function MeadowBanner() {
+  const { data, forestStats, updateProfile } = useBloom();
+  const [scrollFactor, setScrollFactor] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const ratio = Math.min(1, Math.max(0, window.scrollY / 380));
+      setScrollFactor(ratio);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const today = getTodayKey();
+  const completedCount = data.habits.filter((h) => h.completedDates.includes(today)).length;
+
+  const savedSky = data.profile?.meadowSky;
+  const activeSky =
+    savedSky && savedSky !== 'auto' && SKY_PRESETS[savedSky] ? savedSky : getAutoSky();
+  const sky = SKY_PRESETS[activeSky];
+
+  const greetingWord = getDynamicGreeting(activeSky, savedSky);
+  const displayName = data.profile?.name?.trim() || '';
+  const greetingText = displayName ? `${greetingWord}, ${displayName}` : greetingWord;
+
+  const formattedDate = new Date().toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  // Sun placed cleanly in right-center sky (cx = 63% = 756, cy = 28% = 84) inside 1200x300 viewBox
+  const sunCx = 756;
+  const sunCy = sky.sunCy + scrollFactor * 26;
+  const moonCy = activeSky === 'night' ? 84 + scrollFactor * 24 : 230;
+
+  const pillSurfaceClass = sky.isLightSky
+    ? 'bg-white/70 border-white/85 text-[#1E3446] shadow-xs'
+    : 'bg-black/35 border-white/20 text-white';
+
+  return (
+    <header className="relative overflow-hidden rounded-2xl border border-[#2A2D35] shadow-bloom h-[280px] md:h-[300px] flex flex-col justify-between">
+      {/* Layer 1: Smooth Sky Gradients */}
+      {Object.entries(SKY_PRESETS).map(([key, preset]) => (
+        <div
+          key={key}
+          aria-hidden="true"
+          style={{ background: preset.gradient }}
+          className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+            activeSky === key ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      ))}
+
+      {/* Layer 2: Wide 1200x300 Panoramic Scene (Upper 60% = open sky; Lower 40% = mountains, lake, hills) */}
+      <svg
+        viewBox="0 0 1200 300"
+        className="absolute inset-0 w-full h-full pointer-events-none select-none"
+        role="img"
+        aria-label={`Meadow panorama at ${sky.label} with ${completedCount} blooming flowers`}
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <defs>
+          <radialGradient id="softhourSunDisc" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#FFF7C2" />
+            <stop offset="100%" stopColor="#FFD97D" />
+          </radialGradient>
+          <radialGradient id="softhourSunHalo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#FFF3C4" stopOpacity="0.6" />
+            <stop offset="55%" stopColor="#FFE49E" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#FFE49E" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="softhourRayFade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="rgba(255, 243, 196, 0.2)" />
+            <stop offset="65%" stopColor="rgba(255, 243, 196, 0.08)" />
+            <stop offset="100%" stopColor="rgba(255, 243, 196, 0)" />
+          </linearGradient>
+          <radialGradient id="softhourMoonHalo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#FAF0C8" stopOpacity="0.58" />
+            <stop offset="100%" stopColor="#FAF0C8" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="lakeBandGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={sky.lakeTop} />
+            <stop offset="100%" stopColor={sky.lakeBottom} />
+          </linearGradient>
+        </defs>
+
+        {/* Night Stars & Aurora (strictly in upper open sky) */}
+        <g
+          className="transition-opacity duration-1000"
+          style={{ opacity: activeSky === 'night' ? 1 : 0 }}
+        >
+          <path
+            d="M 160 52 Q 420 18 680 56 T 1120 34"
+            fill="none"
+            stroke="#57D4B6"
+            strokeWidth="26"
+            opacity="0.12"
+            strokeLinecap="round"
+          />
+          {[
+            [140, 44, 1.5],
+            [270, 32, 1.3],
+            [400, 62, 1.7],
+            [530, 28, 1.4],
+            [660, 50, 1.6],
+            [880, 44, 1.5],
+            [1090, 42, 1.6],
+          ].map(([cx, cy, r], i) => (
+            <circle
+              key={i}
+              cx={cx}
+              cy={cy}
+              r={r}
+              fill="#FFF8DF"
+              className="animate-twinkle"
+              style={{ animationDelay: `${i * 0.45}s` }}
+            />
+          ))}
+        </g>
+
+        {/* Sun at cx="63%" (756), cy="28%" (84), r="32" + 18 Wide Soft Tapering Golden Rays */}
+        <g
+          style={{
+            transform: `translate(${sunCx}px, ${sunCy}px)`,
+            opacity: sky.sunOpacity,
+            transition:
+              'transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 1000ms ease',
+          }}
+        >
+          {SUN_RAY_ANGLES.map((deg) => (
+            <polygon
+              key={deg}
+              points="-5,0 5,0 44,260 -44,260"
+              fill="url(#softhourRayFade)"
+              transform={`rotate(${deg})`}
+            />
+          ))}
+          <circle r="84" fill="url(#softhourSunHalo)" />
+          <circle r="32" fill="url(#softhourSunDisc)" />
+        </g>
+
+        {/* Night Moon at same right-center sky */}
+        <g
+          style={{
+            transform: `translate(756px, ${moonCy}px)`,
+            opacity: activeSky === 'night' ? 1 : 0,
+            transition:
+              'transform 650ms cubic-bezier(0.22, 1, 0.36, 1), opacity 1000ms ease',
+          }}
+        >
+          <circle r="60" fill="url(#softhourMoonHalo)" />
+          <circle r="24" fill="#FAF0C8" />
+          <circle cx="-7" cy="-6" r="4" fill="#E6DCB4" opacity="0.55" />
+          <circle cx="7" cy="5" r="3" fill="#E6DCB4" opacity="0.5" />
+        </g>
+
+        {/* Clouds (y = 38%..50%, i.e. y = 114..150), Balloon (x=54%=648, y=32%=96), Birds */}
+        <g
+          className="transition-opacity duration-1000"
+          style={{ opacity: activeSky === 'night' ? 0.08 : 1 }}
+        >
+          {/* Cloud 1: Far Left (y=46%=138, safely below greeting text) */}
+          <g transform="translate(115, 138)" opacity={activeSky === 'sunset' ? 0.55 : 0.88}>
+            <ellipse cx="0" cy="8" rx="44" ry="11" fill="#E9F5FC" />
+            <circle cx="-24" cy="2" r="14" fill="#FFFFFF" />
+            <circle cx="-2" cy="-4" r="19" fill="#FFFFFF" />
+            <circle cx="22" cy="1" r="15" fill="#FFFFFF" />
+            <circle cx="36" cy="6" r="10" fill="#E9F5FC" />
+          </g>
+
+          {/* Cloud 2: Center-Left (y=40%=120) */}
+          <g transform="translate(420, 120)" opacity={activeSky === 'sunset' ? 0.58 : 0.92}>
+            <ellipse cx="0" cy="8" rx="50" ry="12" fill="#E9F5FC" />
+            <circle cx="-28" cy="2" r="14" fill="#FFFFFF" />
+            <circle cx="-5" cy="-5" r="20" fill="#FFFFFF" />
+            <circle cx="20" cy="-1" r="16" fill="#FFFFFF" />
+            <circle cx="38" cy="5" r="11" fill="#E9F5FC" />
+          </g>
+
+          {/* Cloud 3: Far Right Edge (y=44%=132, safely below pills) */}
+          <g transform="translate(1070, 132)" opacity={activeSky === 'sunset' ? 0.52 : 0.88}>
+            <ellipse cx="0" cy="8" rx="48" ry="11" fill="#E9F5FC" />
+            <circle cx="-24" cy="2" r="14" fill="#FFFFFF" />
+            <circle cx="-2" cy="-4" r="19" fill="#FFFFFF" />
+            <circle cx="22" cy="1" r="15" fill="#FFFFFF" />
+          </g>
+
+          {/* Hot Air Balloon at x="54%" (648), y="32%" (96) */}
+          <g transform="translate(648, 96)" opacity="0.95">
+            <path d="M -11 0 A 11 12 0 1 1 11 0 Q 6.5 11 2.6 15 L -2.6 15 Q -6.5 11 -11 0 Z" fill="#F4A595" />
+            <path d="M -4.8 -11.5 Q 0 0 -1.6 15 L 1.6 15 Q 0 0 4.8 -11.5 Z" fill="#FCE0A6" />
+            <path d="M -8.5 -6.5 Q -3.6 2 -2.6 15 L -1.5 15 Q -2.4 2 -6.5 -8.5 Z" fill="#9BC9E2" opacity="0.85" />
+            <line x1="-2.4" y1="15" x2="-2.4" y2="20" stroke="#685146" strokeWidth="1" />
+            <line x1="2.4" y1="15" x2="2.4" y2="20" stroke="#685146" strokeWidth="1" />
+            <rect x="-3.5" y="20" width="7" height="4.5" rx="1" fill="#7D5D4C" />
+          </g>
+
+          {/* 5 Tiny Curved Bird Silhouettes flying near the Sun */}
+          <g
+            stroke={sky.isLightSky ? '#2F485A' : '#3E2B42'}
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            fill="none"
+            opacity={sky.isLightSky ? 0.52 : 0.6}
+          >
+            <path d="M 816 74 Q 821 69 826 74 Q 831 69 836 74" />
+            <path d="M 844 62 Q 848 58 852 62 Q 856 58 860 62" />
+            <path d="M 868 82 Q 872 78 876 82 Q 880 78 884 82" />
+            <path d="M 690 66 Q 694 62 698 66 Q 702 62 706 66" />
+            <path d="M 716 76 Q 719.5 73 723 76 Q 726.5 73 730 76" />
+          </g>
+        </g>
+
+        {/* LOWER 40% (y = 174..300): Mountains, Shoreline Pines, Lake, Hills, Cottage & Flowers */}
+        {/* Distant Soft Sage Mountain Ridge (y = 166..190) */}
+        <path
+          d="M 0 186 L 130 162 L 260 180 L 420 156 L 570 178 L 730 158 L 890 178 L 1050 158 L 1200 178 L 1200 198 L 0 198 Z"
+          fill={sky.mountain}
+          style={{ transition: 'fill 1000ms ease' }}
+        />
+
+        {/* Far Shoreline Strip */}
+        <path
+          d="M 0 182 Q 300 174 600 181 T 1200 178 L 1200 194 L 0 194 Z"
+          fill={sky.shoreHill}
+          style={{ transition: 'fill 1000ms ease' }}
+        />
+
+        {/* Full-Width Horizontal Calm Lake Band (y = 186..238) */}
+        <rect x="0" y="186" width="1200" height="54" fill="url(#lakeBandGradient)" />
+
+        {/* Pine Tree Silhouettes Strictly Along Left & Right Shorelines (y = 164..190) */}
+        <g fill={sky.fgHill} opacity="0.88" style={{ transition: 'fill 1000ms ease' }}>
+          {/* Left shoreline pines */}
+          <polygon points="34,190 42,164 50,190" />
+          <polygon points="52,191 59,169 66,191" />
+          <polygon points="72,190 78,172 84,190" />
+          {/* Right shoreline pines */}
+          <polygon points="1074,188 1082,162 1090,188" />
+          <polygon points="1094,190 1102,166 1110,190" />
+          <polygon points="1116,189 1123,170 1130,189" />
+        </g>
+
+        {/* Subtle Thin Varied Sunlight Shimmer Lines Directly Beneath Sun (x=756) */}
+        <g fill={sky.shimmer} style={{ transition: 'fill 1000ms ease' }}>
+          {LAKE_SHIMMER_LINES.map((line, i) => (
+            <rect
+              key={i}
+              x={line.x}
+              y={line.y}
+              width={line.w}
+              height={line.h}
+              rx={line.h / 2}
+              opacity={activeSky === 'night' ? line.op * 0.7 : line.op}
+            />
+          ))}
+        </g>
+
+        {/* Small Calm Sailboat on Left-Center Water */}
+        <g transform="translate(410, 192)">
+          <polygon points="8,0 8,14 19,14" fill="#FFFFFF" />
+          <polygon points="7,3 7,14 1,14" fill="#F6E5CC" />
+          <path d="M -2 15 L 21 15 L 17 18.5 L 2 18.5 Z" fill="#6F4F3E" />
+        </g>
+
+        {/* Midground Smooth Rolling Hill (#7BB07E) */}
+        <path
+          d="M 0 226 Q 300 212 610 227 T 1200 218 L 1200 300 L 0 300 Z"
+          fill={sky.midHill}
+          style={{ transition: 'fill 1000ms ease' }}
+        />
+
+        {/* Small Cream Cottage with Red Roof & Chimney Smoke Puff on Right Green Hill */}
+        <g transform="translate(970, 196)">
+          <circle
+            cx="14"
+            cy="18"
+            r="18"
+            fill="#FDE07D"
+            className="transition-opacity duration-1000"
+            style={{ opacity: activeSky === 'night' || activeSky === 'sunset' ? 0.38 : 0 }}
+          />
+          <circle cx="24" cy="-5" r="2.2" fill="#FFFFFF" opacity="0.62" />
+          <circle cx="27" cy="-10" r="2.8" fill="#FFFFFF" opacity="0.46" />
+          <circle cx="30" cy="-15" r="2.3" fill="#FFFFFF" opacity="0.3" />
+          <rect x="20" y="0" width="4" height="8" fill="#7D5E4F" />
+          <rect x="4" y="8" width="26" height="17" rx="1.5" fill="#FAF2E4" />
+          <polygon points="1,9 17,-2 33,9" fill="#C9584B" />
+          <rect
+            x="9"
+            y="14"
+            width="5.5"
+            height="5.5"
+            rx="1"
+            fill={activeSky === 'night' || activeSky === 'sunset' ? '#FDE07D' : '#FCE09B'}
+          />
+          <rect x="19" y="15" width="5.5" height="10" rx="1" fill="#755242" />
+        </g>
+
+        {/* Foreground Smooth Rolling Hill (#558B60) */}
+        <path
+          d="M 0 250 Q 300 234 610 248 T 1200 242 L 1200 300 L 0 300 Z"
+          fill={sky.fgHill}
+          style={{ transition: 'fill 1000ms ease' }}
+        />
+
+        {/* Softer Grouped Pairs/Trios of Foreground Grass Tufts */}
+        <g strokeWidth="1.25" strokeLinecap="round" fill="none">
+          {SOFT_GRASS_GROUPS.map((grp, idx) => (
+            <g key={idx} stroke={grp.tone}>
+              {grp.blades.map((dx, bi) => (
+                <path
+                  key={bi}
+                  d={`M ${grp.x + dx * 0.3} ${grp.y} Q ${grp.x + dx * 0.7} ${grp.y - 4.5} ${grp.x + dx * 1.15} ${grp.y - (bi === 1 ? 8.5 : 6.5)}`}
+                />
+              ))}
+            </g>
+          ))}
+        </g>
+
+        {/* Delicate Botanical Flowers (Completed Habits Bloom, Incomplete Habits Stay Tiny Buds) */}
+        {data.habits.map((habit, idx) => {
+          const slot = FLOWER_SLOTS[idx % FLOWER_SLOTS.length];
+          const theme = PASTEL_THEMES[habit.color] || PASTEL_THEMES.blush;
+          const offsetX = idx >= FLOWER_SLOTS.length ? ((idx % 3) - 1) * 16 : 0;
+          const botanicalType = resolveBotanicalType(habit.flowerType, slot.variant);
+          const isCompleted = habit.completedDates.includes(today);
+
+          return (
+            <MeadowBotanicalSlot
+              key={habit.id}
+              x={slot.x + offsetX}
+              y={slot.y}
+              stem={slot.stem}
+              type={botanicalType}
+              petalColor={theme.petal || '#F3B4C2'}
+              completed={isCompleted}
+              delayMs={Math.min(idx * 50, 380)}
+              swayDelayS={idx * 0.28}
+            />
+          );
+        })}
+
+        {/* Night Sparkles */}
+        <g
+          className="transition-opacity duration-1000"
+          style={{ opacity: activeSky === 'night' ? 1 : 0 }}
+        >
+          {[
+            [180, 224],
+            [480, 218],
+            [820, 226],
+            [1020, 220],
+          ].map(([bx, by], i) => (
+            <circle
+              key={`sp-${i}`}
+              cx={bx}
+              cy={by}
+              r="1.6"
+              fill="#FDE68A"
+              className="animate-twinkle"
+              style={{ animationDelay: `${i * 0.55}s` }}
+            />
+          ))}
+        </g>
+      </svg>
+
+      {/* Top Overlay: Left Crisp Greeting + Right Stacked Frosted Pills */}
+      <div className="relative z-10 p-5 sm:p-7 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div>
+          <h1
+            className="font-serif text-3xl sm:text-4xl font-medium tracking-tight transition-colors duration-700"
+            style={{ color: sky.textColor }}
+          >
+            {greetingText}
+          </h1>
+          <p
+            className="text-xs sm:text-sm font-medium mt-1.5 transition-colors duration-700"
+            style={{ color: sky.subColor }}
+          >
+            {formattedDate} · {completedCount} of {data.habits.length} in bloom.
+          </p>
+        </div>
+
+        {/* Top-Right Stacked Pills: Row 1 = Streak + XP, Row 2 = 4 Sky Icon Toggles */}
+        <div className="flex flex-col items-start sm:items-end gap-2 self-start sm:self-auto">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span
+              className={`inline-flex items-center gap-1 px-3 py-1 rounded-full backdrop-blur-md border text-xs font-semibold transition-colors duration-500 ${pillSurfaceClass}`}
+            >
+              <Flame className="w-3.5 h-3.5 text-[#E58A16]" />
+              <span>{forestStats.bestStreak} days</span>
+            </span>
+
+            <span
+              className={`inline-flex items-center gap-1 px-3 py-1 rounded-full backdrop-blur-md border text-xs font-semibold transition-colors duration-500 ${pillSurfaceClass}`}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#4A80E8]" />
+              <span>{forestStats.todayXp} XP today</span>
+            </span>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Sky time of day"
+            className={`inline-flex items-center gap-1 rounded-full backdrop-blur-md border p-1 transition-colors duration-500 ${
+              sky.isLightSky
+                ? 'bg-[#1E3446]/18 border-white/65'
+                : 'bg-black/40 border-white/20'
+            }`}
+          >
+            {Object.entries(SKY_PRESETS).map(([key, preset]) => {
+              const Icon = preset.icon;
+              const selected = activeSky === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => updateProfile({ meadowSky: key })}
+                  aria-label={`${preset.label} sky`}
+                  title={preset.label}
+                  style={
+                    selected
+                      ? { backgroundColor: '#FFFFFF', color: '#102436' }
+                      : undefined
+                  }
+                  className={`w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                    selected
+                      ? 'bg-white shadow-sm ring-1 ring-black/10 scale-105'
+                      : sky.isLightSky
+                      ? 'text-[#1E3446]/80 hover:text-[#102436] hover:bg-white/40'
+                      : 'text-white/80 hover:text-white hover:bg-white/15'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" strokeWidth={selected ? 2.4 : 2} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}

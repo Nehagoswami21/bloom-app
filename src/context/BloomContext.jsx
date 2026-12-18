@@ -1,0 +1,1699 @@
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+
+const STORAGE_KEY = 'bloom_dashboard_state_v6';
+
+export function formatDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function getTodayKey() {
+  return formatDateKey(new Date());
+}
+
+export function shiftDateKey(dateKey, daysDelta) {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const date = new Date(y, m - 1, d + daysDelta);
+  return formatDateKey(date);
+}
+
+export function getWeekStartKey(referenceKey = getTodayKey()) {
+  const [y, m, d] = referenceKey.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const day = date.getDay();
+  const diffToMon = day === 0 ? -6 : 1 - day;
+  date.setDate(date.getDate() + diffToMon);
+  return formatDateKey(date);
+}
+
+export function calculateHabitStreak(
+  completedDates = [],
+  referenceKey = getTodayKey(),
+  rescuedDates = []
+) {
+  const dateSet = new Set([...completedDates, ...rescuedDates]);
+  let streak = 0;
+  let cursor = dateSet.has(referenceKey) ? referenceKey : shiftDateKey(referenceKey, -1);
+
+  while (dateSet.has(cursor)) {
+    streak += 1;
+    cursor = shiftDateKey(cursor, -1);
+  }
+  return streak;
+}
+
+export const ROOM_THEMES = {
+  'mocha-cream': {
+    label: 'Mocha Cream',
+    subtitle: 'Sunday coffee',
+    bg: '#FAF5EB',
+    sidebar: '#F2EAE0',
+    surface: '#FFFFFF',
+    surfaceAlt: '#F5EFE5',
+    border: '#E5DACB',
+    text: '#2B211A',
+    muted: '#7B6A5C',
+    accent: '#8B5E3C',
+    isDark: false,
+  },
+  'plum-night': {
+    label: 'Plum Night',
+    subtitle: 'City lights, rain',
+    bg: '#1A1320',
+    sidebar: '#130D18',
+    surface: '#241B2D',
+    surfaceAlt: '#2D2238',
+    border: '#3C2E4A',
+    text: '#F6F0FA',
+    muted: '#B6A3C8',
+    accent: '#C084FC',
+    isDark: true,
+  },
+  'sage-morning': {
+    label: 'Sage Morning',
+    subtitle: 'Windows open',
+    bg: '#F4F7F2',
+    sidebar: '#EAEFE6',
+    surface: '#FFFFFF',
+    surfaceAlt: '#EEF3EA',
+    border: '#D7E2D1',
+    text: '#243127',
+    muted: '#657868',
+    accent: '#5B8A68',
+    isDark: false,
+  },
+  blush: {
+    label: 'Blush',
+    subtitle: 'Golden hour',
+    bg: '#FDF5F2',
+    sidebar: '#F8EAE4',
+    surface: '#FFFFFF',
+    surfaceAlt: '#FAF0EC',
+    border: '#EED9D0',
+    text: '#36231F',
+    muted: '#8D6E66',
+    accent: '#E07A5F',
+    isDark: false,
+  },
+  midnight: {
+    label: 'Midnight',
+    subtitle: "Everyone's asleep",
+    bg: '#11151E',
+    sidebar: '#0C1017',
+    surface: '#181E2B',
+    surfaceAlt: '#1F2636',
+    border: '#2B3347',
+    text: '#F1F5F9',
+    muted: '#94A3B8',
+    accent: '#6C9BF5',
+    isDark: true,
+  },
+};
+
+export function normalizeThemeKey(rawKey) {
+  if (ROOM_THEMES[rawKey]) return rawKey;
+  if (rawKey === 'light' || rawKey === 'warm-cream') return 'mocha-cream';
+  if (rawKey === 'forest') return 'sage-morning';
+  if (rawKey === 'blossom') return 'plum-night';
+  return 'midnight';
+}
+
+export const PASTEL_THEMES = {
+  sage: {
+    label: 'Sage',
+    bg: 'bg-[#EEF3EC]',
+    border: 'border-[#DCE6D8]',
+    pill: 'bg-[#DFEAD9] text-[#3E5844]',
+    dot: 'bg-[#6F9277]',
+    accent: '#6F9277',
+    petal: '#8EB597',
+    glow: 'rgba(111, 146, 119, 0.28)',
+    wash: 'rgba(111, 146, 119, 0.22)',
+  },
+  blush: {
+    label: 'Blush',
+    bg: 'bg-[#F9EFEA]',
+    border: 'border-[#EEDBD2]',
+    pill: 'bg-[#F3DFD6] text-[#784A3A]',
+    dot: 'bg-[#E58D9D]',
+    accent: '#E58D9D',
+    petal: '#F2A3B2',
+    glow: 'rgba(229, 141, 157, 0.28)',
+    wash: 'rgba(229, 141, 157, 0.22)',
+  },
+  butter: {
+    label: 'Butter',
+    bg: 'bg-[#FDF6E3]',
+    border: 'border-[#F2E4C2]',
+    pill: 'bg-[#F7E8BE] text-[#6B5423]',
+    dot: 'bg-[#E5B85C]',
+    accent: '#E5B85C',
+    petal: '#F2C96E',
+    glow: 'rgba(229, 184, 92, 0.28)',
+    wash: 'rgba(229, 184, 92, 0.22)',
+  },
+  lavender: {
+    label: 'Lavender',
+    bg: 'bg-[#F3EFF8]',
+    border: 'border-[#E4DCF0]',
+    pill: 'bg-[#E6DCF3] text-[#564571]',
+    dot: 'bg-[#9E88DC]',
+    accent: '#9E88DC',
+    petal: '#B7A4EB',
+    glow: 'rgba(158, 136, 220, 0.28)',
+    wash: 'rgba(158, 136, 220, 0.22)',
+  },
+  sky: {
+    label: 'Sky',
+    bg: 'bg-[#EDF3F8]',
+    border: 'border-[#DAE6F0]',
+    pill: 'bg-[#DCE9F4] text-[#3D576E]',
+    dot: 'bg-[#6CA7E8]',
+    accent: '#6CA7E8',
+    petal: '#85BCF2',
+    glow: 'rgba(108, 167, 232, 0.28)',
+    wash: 'rgba(108, 167, 232, 0.22)',
+  },
+};
+
+export const EXPENSE_CATEGORIES = [
+  'Bills',
+  'Food & Drink',
+  'Shopping',
+  'Fun',
+  'Transport',
+  'Health',
+];
+
+export function formatCurrency(amount, currency = 'INR') {
+  const num = Number(amount) || 0;
+  if (currency === 'USD') {
+    return `$${num.toLocaleString('en-US', {
+      minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2,
+    })}`;
+  }
+  return `₹${num.toLocaleString('en-IN', {
+    minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+export function isWaterHabit(habit) {
+  return habit?.id === 'hab_water' || habit?.title?.trim().toLowerCase() === 'drink water';
+}
+
+function createId(prefix = 'id') {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+// Seed deterministic historical check-ins across the last ~37 weeks for Consistency Heatmap & Streaks
+function generateHabitHistory(today, streakLength, densityMod, includeToday) {
+  const dates = [];
+  for (let i = 1; i <= streakLength; i += 1) {
+    dates.push(shiftDateKey(today, -i));
+  }
+  for (let d = streakLength + 2; d <= 250; d += 1) {
+    if ((d * 5 + densityMod) % 17 < 3) {
+      dates.push(shiftDateKey(today, -d));
+    }
+  }
+  if (includeToday) {
+    dates.push(today);
+  }
+  return Array.from(new Set(dates));
+}
+
+function buildDefaultHabits(today) {
+  return [
+    {
+      id: 'hab_water',
+      title: 'Drink water',
+      color: 'sky',
+      flowerType: 'bluebell',
+      area: 'Body',
+      timed: false,
+      progressLabel: '6/8',
+      completedDates: generateHabitHistory(today, 17, 1, false),
+    },
+    {
+      id: 'hab_gym',
+      title: 'Gym / workout',
+      color: 'blush',
+      flowerType: 'cosmos',
+      area: 'Body',
+      timed: true,
+      progressLabel: '45m / 1h',
+      completedDates: generateHabitHistory(today, 12, 3, true),
+    },
+    {
+      id: 'hab_sleep',
+      title: 'Sleep',
+      color: 'lavender',
+      flowerType: 'lavender',
+      area: 'Body',
+      timed: false,
+      progressLabel: '8h / 8h',
+      completedDates: generateHabitHistory(today, 21, 2, true),
+    },
+    {
+      id: 'hab_meditation',
+      title: 'Meditation',
+      color: 'sage',
+      flowerType: 'daisy',
+      area: 'Mind',
+      timed: true,
+      progressLabel: '20m / 20m',
+      completedDates: generateHabitHistory(today, 14, 5, true),
+    },
+    {
+      id: 'hab_read',
+      title: 'Read',
+      color: 'butter',
+      flowerType: 'tulip',
+      area: 'Mind',
+      timed: true,
+      progressLabel: '15p / 20p',
+      completedDates: generateHabitHistory(today, 8, 4, false),
+    },
+    {
+      id: 'hab_deepwork',
+      title: 'Deep work',
+      color: 'sky',
+      flowerType: 'hollyhock',
+      area: 'Mind',
+      timed: true,
+      progressLabel: '45m / 2h',
+      completedDates: generateHabitHistory(today, 6, 7, false),
+    },
+    {
+      id: 'hab_skincare_am',
+      title: 'Skincare AM',
+      color: 'blush',
+      flowerType: 'daisy',
+      area: 'Body',
+      timed: false,
+      progressLabel: 'Done',
+      completedDates: generateHabitHistory(today, 26, 2, true),
+    },
+    {
+      id: 'hab_skincare_pm',
+      title: 'Skincare PM',
+      color: 'lavender',
+      flowerType: 'lavender',
+      area: 'Body',
+      timed: false,
+      progressLabel: 'Evening',
+      completedDates: generateHabitHistory(today, 19, 6, false),
+    },
+    {
+      id: 'hab_nospend',
+      title: 'No-spend day',
+      color: 'sage',
+      flowerType: 'tulip',
+      area: 'Life',
+      timed: false,
+      progressLabel: 'On track',
+      completedDates: generateHabitHistory(today, 4, 8, true),
+    },
+    {
+      id: 'hab_family',
+      title: 'Call family',
+      color: 'butter',
+      flowerType: 'cosmos',
+      area: 'Life',
+      timed: false,
+      progressLabel: 'Weekly',
+      completedDates: [shiftDateKey(today, -2)],
+    },
+    {
+      id: 'hab_steps',
+      title: 'Steps',
+      color: 'sage',
+      flowerType: 'daisy',
+      area: 'Body',
+      timed: false,
+      progressLabel: '8.4k / 10k',
+      completedDates: generateHabitHistory(today, 11, 3, true),
+    },
+    {
+      id: 'hab_journal',
+      title: 'Journaling',
+      color: 'lavender',
+      flowerType: 'bluebell',
+      area: 'Mind',
+      timed: false,
+      progressLabel: '3 lines',
+      completedDates: generateHabitHistory(today, 9, 9, true),
+    },
+    {
+      id: 'hab_language',
+      title: 'Learn a language',
+      color: 'sky',
+      flowerType: 'tulip',
+      area: 'Mind',
+      timed: true,
+      progressLabel: '15m / 15m',
+      completedDates: generateHabitHistory(today, 5, 1, false),
+    },
+    {
+      id: 'hab_clean',
+      title: 'Clean 10 minutes',
+      color: 'butter',
+      flowerType: 'hollyhock',
+      area: 'Life',
+      timed: true,
+      progressLabel: '10m / 10m',
+      completedDates: generateHabitHistory(today, 7, 4, true),
+    },
+  ];
+}
+
+function buildSeedState() {
+  const today = getTodayKey();
+  const yesterday = shiftDateKey(today, -1);
+  const twoDaysAgo = shiftDateKey(today, -2);
+  const weekStart = getWeekStartKey(today);
+  const jsDay = new Date().getDay();
+  const todayDayIdx = jsDay === 0 ? 6 : jsDay - 1;
+
+  const [yr, mo, dy] = today.split('-').map(Number);
+  const dayKey = (d) =>
+    `${yr}-${String(mo).padStart(2, '0')}-${String(Math.max(1, Math.min(28, d))).padStart(2, '0')}`;
+
+  return {
+    profile: {
+      name: 'Neha',
+      dailyIntention: 'Move gently and give space to what matters most today.',
+      focusMinutes: 25,
+      dailyWaterGoal: 8,
+      currency: 'INR',
+      roomTheme: 'midnight',
+      accentColor: '#6C9BF5',
+      meadowSky: 'auto',
+      readingGoalYear: 24,
+      finishedBooksBaseline: 7,
+    },
+    usedDayOffDatesByHabit: {},
+    dayOffBank: { passes: 2, progress: 5 },
+    bonusXpByDate: {
+      [today]: 25,
+    },
+    topThree: [
+      { id: 'top_1', title: 'Finalize Q1 creative brief', completed: false },
+      { id: 'top_2', title: 'Book eye checkup appointment', completed: true },
+      { id: 'top_3', title: 'Order fresh single-origin beans', completed: false },
+    ],
+    tasks: [
+      { id: 'task_1', title: 'Morning stretch & pour warm tea', completed: true, tag: 'Wellness', dueDate: today },
+      { id: 'task_2', title: 'Tidy desk and clear inbox', completed: false, tag: 'Home', dueDate: today },
+      { id: 'task_3', title: 'Evening walk before sunset', completed: false, tag: 'Wellness', dueDate: today },
+    ],
+    habits: buildDefaultHabits(today),
+    moodByDate: {
+      [dayKey(Math.max(1, dy - 7))]: { mood: 'Okay', energy: 5 },
+      [dayKey(Math.max(1, dy - 6))]: { mood: 'Good', energy: 7 },
+      [dayKey(Math.max(1, dy - 5))]: { mood: 'Great', energy: 8 },
+      [dayKey(Math.max(1, dy - 4))]: { mood: 'Low', energy: 4 },
+      [dayKey(Math.max(1, dy - 3))]: { mood: 'Good', energy: 7 },
+      [dayKey(Math.max(1, dy - 2))]: { mood: 'Great', energy: 9 },
+      [dayKey(Math.max(1, dy - 1))]: { mood: 'Good', energy: 7 },
+      [today]: { mood: 'Good', energy: 7 },
+    },
+    sleepByDate: {
+      [shiftDateKey(today, -6)]: 7,
+      [shiftDateKey(today, -5)]: 6.5,
+      [shiftDateKey(today, -4)]: 8.5,
+      [shiftDateKey(today, -3)]: 7.5,
+      [shiftDateKey(today, -2)]: 6,
+      [yesterday]: 8,
+      [today]: 8,
+    },
+    gratitudeByDate: {
+      [today]: [
+        'Quiet morning light through the window',
+        'A warm cup of matcha before starting the day',
+        'Unrushed conversation with an old friend',
+      ],
+    },
+    waterByDate: {
+      [today]: 6,
+    },
+    unscheduledBlocks: [
+      { id: 'un_1', title: 'Gym', durationHours: 1, color: 'blush' },
+      { id: 'un_2', title: 'My own project', durationHours: 3, color: 'lavender' },
+      { id: 'un_3', title: 'Nothing at all', durationHours: 2, color: 'sage' },
+      { id: 'un_4', title: 'Read in the sun', durationHours: 1, color: 'butter' },
+    ],
+    timeBlocks: [
+      { id: 'blk_today_1', title: 'Morning yoga', dayIndex: todayDayIdx, startHour: 7, durationHours: 1, color: 'sage' },
+      { id: 'blk_today_2', title: 'Team stand-up', dayIndex: todayDayIdx, startHour: 9.5, durationHours: 1, color: 'sky' },
+      { id: 'blk_today_3', title: 'Send invoice', dayIndex: todayDayIdx, startHour: 16, durationHours: 0.5, color: 'butter' },
+      { id: 'blk_today_4', title: 'Gym — legs', dayIndex: todayDayIdx, startHour: 17.5, durationHours: 1.5, color: 'blush' },
+      { id: 'blk_w1', title: 'Deep work sprint', dayIndex: (todayDayIdx + 1) % 7, startHour: 10, durationHours: 2, color: 'sky' },
+      { id: 'blk_w2', title: 'Study & reading', dayIndex: (todayDayIdx + 2) % 7, startHour: 14, durationHours: 1.5, color: 'lavender' },
+      { id: 'blk_w3', title: 'Sunday reset & tea', dayIndex: 6, startHour: 17, durationHours: 1.5, color: 'lavender' },
+    ],
+    goals: [
+      {
+        id: 'goal_1',
+        title: '100 mindful mornings',
+        subtitle: 'Build stillness into every morning before checking messages',
+        category: 'Mind',
+        color: 'sage',
+        dueDate: 'Dec 31',
+        currentCount: 60,
+        targetCount: 100,
+        unit: 'sessions',
+        linkedHabitId: 'hab_meditation',
+        progress: 60,
+        milestones: [
+          { id: 'ms_1', text: 'Keep phone out of bedroom overnight', done: true },
+          { id: 'ms_2', text: 'Complete 50 morning sessions', done: true },
+          { id: 'ms_3', text: 'Reach 100 sessions milestone', done: false },
+        ],
+      },
+      {
+        id: 'goal_2',
+        title: 'Read 24 books in 2026',
+        subtitle: 'Slow evening pages instead of late scrolling',
+        category: 'Learning',
+        color: 'lavender',
+        dueDate: 'Dec 31',
+        currentCount: 11,
+        targetCount: 24,
+        unit: 'books',
+        linkedHabitId: 'hab_read',
+        progress: 46,
+        milestones: [
+          { id: 'ms_4', text: 'Curate cozy reading shortlist', done: true },
+          { id: 'ms_5', text: 'Read 20 pages every night', done: false },
+        ],
+      },
+      {
+        id: 'goal_3',
+        title: 'Strength & movement streak',
+        subtitle: 'Consistent 4x/week workouts that feel energizing',
+        category: 'Body',
+        color: 'blush',
+        dueDate: 'Nov 30',
+        currentCount: 38,
+        targetCount: 60,
+        unit: 'workouts',
+        linkedHabitId: 'hab_gym',
+        progress: 63,
+        milestones: [
+          { id: 'ms_6', text: 'Establish Monday & Thursday strength split', done: true },
+          { id: 'ms_7', text: 'Add Sunday mobility flow', done: false },
+        ],
+      },
+      {
+        id: 'goal_4',
+        title: 'Hydration baseline',
+        subtitle: '8 glasses every single day without thinking about it',
+        category: 'Body',
+        color: 'sky',
+        dueDate: 'Ongoing',
+        currentCount: 22,
+        targetCount: 30,
+        unit: 'days',
+        linkedHabitId: 'hab_water',
+        progress: 73,
+        milestones: [
+          { id: 'ms_8', text: 'Keep glass carafe on desk', done: true },
+          { id: 'ms_9', text: 'Complete 30-day hydration stretch', done: false },
+        ],
+      },
+      {
+        id: 'goal_5',
+        title: 'Conversational Spanish',
+        subtitle: 'Daily 15-minute speaking & listening practice',
+        category: 'Learning',
+        color: 'butter',
+        dueDate: 'Oct 15',
+        currentCount: 14,
+        targetCount: 40,
+        unit: 'lessons',
+        linkedHabitId: 'hab_language',
+        progress: 35,
+        milestones: [
+          { id: 'ms_10', text: 'Finish A2 audio course', done: true },
+          { id: 'ms_11', text: 'Book weekly conversation exchange', done: false },
+        ],
+      },
+      {
+        id: 'goal_6',
+        title: 'Calm home sanctuary',
+        subtitle: '10-minute evening resets and intentional spending',
+        category: 'Home',
+        color: 'sage',
+        dueDate: 'Sep 30',
+        currentCount: 18,
+        targetCount: 30,
+        unit: 'resets',
+        linkedHabitId: 'hab_clean',
+        progress: 60,
+        milestones: [
+          { id: 'ms_12', text: 'Declutter bookshelf & entryway', done: true },
+          { id: 'ms_13', text: 'Maintain 30 evening kitchen resets', done: false },
+        ],
+      },
+    ],
+    journalEntries: [
+      {
+        id: 'jrn_1',
+        date: today,
+        title: 'Slow mornings & small clarity',
+        content:
+          'Woke up without rushing today. Keeping my task list focused on just three meaningful things makes the whole afternoon feel lighter.',
+        mood: 'Good',
+      },
+      {
+        id: 'jrn_2',
+        date: yesterday,
+        title: 'Notes from an afternoon walk',
+        content:
+          'Noticed how crisp the air felt after 4pm. Stepping away from the desk for twenty minutes helped untangle a creative block.',
+        mood: 'Great',
+      },
+    ],
+    readingList: [
+      {
+        id: 'bk_1',
+        title: 'Tomorrow, and Tomorrow, and Tomorrow',
+        author: 'Gabrielle Zevin',
+        status: 'reading',
+        currentPage: 214,
+        totalPages: 416,
+        spineColor: '#C46B5E',
+        notes: 'Love the chapters about creative friendship and building worlds together.',
+      },
+      {
+        id: 'bk_2',
+        title: 'Four Thousand Weeks',
+        author: 'Oliver Burkeman',
+        status: 'reading',
+        currentPage: 142,
+        totalPages: 288,
+        spineColor: '#5B846B',
+        notes: 'Cosmic insignificance therapy makes every day feel gentler.',
+      },
+      {
+        id: 'bk_3',
+        title: 'Wintering',
+        author: 'Katherine May',
+        status: 'queued',
+        currentPage: 0,
+        totalPages: 256,
+        spineColor: '#6C93B5',
+        notes: '',
+      },
+      {
+        id: 'bk_4',
+        title: 'Atomic Habits',
+        author: 'James Clear',
+        status: 'queued',
+        currentPage: 0,
+        totalPages: 320,
+        spineColor: '#C99B3B',
+        notes: '',
+      },
+      {
+        id: 'bk_5',
+        title: 'The Creative Act',
+        author: 'Rick Rubin',
+        status: 'finished',
+        currentPage: 432,
+        totalPages: 432,
+        spineColor: '#C4826D',
+        notes: 'Revisit the short meditations whenever feeling stuck.',
+      },
+      {
+        id: 'bk_6',
+        title: 'Siddhartha',
+        author: 'Hermann Hesse',
+        status: 'finished',
+        currentPage: 152,
+        totalPages: 152,
+        spineColor: '#5B7C67',
+        notes: 'Listening to the river is still my favorite passage.',
+      },
+      {
+        id: 'bk_7',
+        title: 'Piranesi',
+        author: 'Susanna Clarke',
+        status: 'finished',
+        currentPage: 245,
+        totalPages: 245,
+        spineColor: '#7B689B',
+        notes: 'Lush, dreamlike world-building.',
+      },
+      {
+        id: 'bk_8',
+        title: 'Tiny Beautiful Things',
+        author: 'Cheryl Strayed',
+        status: 'finished',
+        currentPage: 368,
+        totalPages: 368,
+        spineColor: '#B87A54',
+        notes: '',
+      },
+    ],
+    budgets: {
+      Bills: 8500,
+      'Food & Drink': 6000,
+      Shopping: 4000,
+      Fun: 2500,
+      Transport: 2000,
+      Health: 2500,
+    },
+    expenses: [
+      { id: 'exp_1', title: 'Wi-Fi & electricity', amount: 2450, category: 'Bills', date: dayKey(3) },
+      { id: 'exp_2', title: 'Fresh produce & groceries', amount: 1280, category: 'Food & Drink', date: dayKey(5) },
+      { id: 'exp_3', title: 'Matcha latte & croissant', amount: 340, category: 'Food & Drink', date: dayKey(7) },
+      { id: 'exp_4', title: 'Metro card recharge', amount: 600, category: 'Transport', date: dayKey(8) },
+      { id: 'exp_5', title: 'Ceramic planter & potting mix', amount: 890, category: 'Shopping', date: dayKey(10) },
+      { id: 'exp_6', title: 'Yoga studio pass', amount: 1200, category: 'Health', date: dayKey(12) },
+      { id: 'exp_7', title: 'Indie film tickets', amount: 540, category: 'Fun', date: dayKey(14) },
+      { id: 'exp_8', title: 'Cozy neighborhood dinner', amount: 960, category: 'Food & Drink', date: yesterday },
+    ],
+    visionItems: [
+      {
+        id: 'vis_1',
+        type: 'art',
+        artPreset: 'sunset-sea',
+        title: 'Slow summers by the sea',
+        progressLabel: '2 weeks booked',
+        progressPct: 68,
+        rotation: -2,
+      },
+      {
+        id: 'vis_2',
+        type: 'art',
+        artPreset: 'mountain-hike',
+        title: 'Hike the Dolomites',
+        progressLabel: '42 of 100 training km',
+        progressPct: 42,
+        rotation: 1.5,
+      },
+      {
+        id: 'vis_3',
+        type: 'text',
+        title: '2027: calm, strong, free.',
+        progressLabel: '5 habits daily',
+        progressPct: 76,
+        rotation: -1,
+      },
+      {
+        id: 'vis_4',
+        type: 'art',
+        artPreset: 'sunlit-plant',
+        title: 'Calm home corner',
+        progressLabel: '1 room to go',
+        progressPct: 80,
+        rotation: 2,
+      },
+      {
+        id: 'vis_5',
+        type: 'art',
+        artPreset: 'starry-cabin',
+        title: 'Starry nights in a cabin',
+        progressLabel: '5 nights this season',
+        progressPct: 55,
+        rotation: -1.5,
+      },
+      {
+        id: 'vis_6',
+        type: 'art',
+        artPreset: 'euro-tram',
+        title: 'Golden afternoons in Lisbon',
+        progressLabel: '65% travel fund saved',
+        progressPct: 65,
+        rotation: 1.5,
+      },
+    ],
+    notes: [
+      {
+        id: 'note_1',
+        title: 'Matcha oat latte recipe',
+        content: '2g ceremonial matcha whisked in 60ml 75°C water, poured over iced oat milk with a touch of vanilla syrup.',
+        tags: ['Recipes', 'Cozy'],
+        color: 'sage',
+        updatedAt: today,
+      },
+      {
+        id: 'note_2',
+        title: 'Evening wind-down checklist',
+        content: 'Dim warm lamps at 9:30pm, herbal chamomile tea, 10 pages of fiction, phone on charger outside bedroom.',
+        tags: ['Wellness', 'Routines'],
+        color: 'lavender',
+        updatedAt: yesterday,
+      },
+      {
+        id: 'note_3',
+        title: 'Weekend farmers market list',
+        content: 'Country sourdough loaf, honeycrisp apples, fresh eucalyptus bundle, local wildflower honey, heirloom carrots.',
+        tags: ['Home', 'Errands'],
+        color: 'butter',
+        updatedAt: twoDaysAgo,
+      },
+      {
+        id: 'note_4',
+        title: 'Book quotes to remember',
+        content: '"How we spend our days is, of course, how we spend our lives." — Annie Dillard',
+        tags: ['Reading', 'Quotes'],
+        color: 'blush',
+        updatedAt: twoDaysAgo,
+      },
+    ],
+    sundayResets: {
+      [weekStart]: {
+        proudOf: 'Protected slow mornings and stayed consistent with skincare and meditation.',
+        letGo: 'The pressure to finish every non-urgent task in a single sitting.',
+        nextWeekFocus: 'Keep afternoons lighter and read before bed.',
+        rituals: {
+          tidySpace: true,
+          reviewCalendar: true,
+          freshSheets: false,
+          planMeals: false,
+        },
+      },
+    },
+  };
+}
+
+function buildEmptyState() {
+  return {
+    profile: {
+      name: '',
+      dailyIntention: '',
+      focusMinutes: 25,
+      dailyWaterGoal: 8,
+      currency: 'INR',
+      roomTheme: 'midnight',
+      accentColor: '#6C9BF5',
+      meadowSky: 'auto',
+      readingGoalYear: 12,
+      finishedBooksBaseline: 0,
+    },
+    usedDayOffDatesByHabit: {},
+    dayOffBank: { passes: 0, progress: 0 },
+    bonusXpByDate: {},
+    unscheduledBlocks: [],
+    topThree: [],
+    tasks: [],
+    habits: [],
+    moodByDate: {},
+    sleepByDate: {},
+    gratitudeByDate: {},
+    waterByDate: {},
+    timeBlocks: [],
+    goals: [],
+    journalEntries: [],
+    readingList: [],
+    budgets: {
+      Bills: 0,
+      'Food & Drink': 0,
+      Shopping: 0,
+      Fun: 0,
+      Transport: 0,
+      Health: 0,
+    },
+    expenses: [],
+    visionItems: [],
+    notes: [],
+    sundayResets: {},
+  };
+}
+
+function loadInitialState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return buildEmptyState();
+    const parsed = JSON.parse(raw);
+    const empty = buildEmptyState();
+    return {
+      ...empty,
+      ...parsed,
+      profile: {
+        ...empty.profile,
+        ...(parsed.profile || {}),
+        roomTheme: normalizeThemeKey(parsed.profile?.roomTheme || empty.profile.roomTheme),
+      },
+      budgets: { ...empty.budgets, ...(parsed.budgets || {}) },
+      visionItems: Array.isArray(parsed.visionItems) ? parsed.visionItems : [],
+    };
+  } catch {
+    return buildEmptyState();
+  }
+}
+
+const BloomContext = createContext(null);
+
+export function BloomProvider({ children }) {
+  const [data, setData] = useState(loadInitialState);
+  const [activeTab, setActiveTab] = useState('today');
+  // Collapsed icon rail by default (w-16), expandable via >> button
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      const saved = localStorage.getItem('bloom_sidebar_collapsed');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [data]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('bloom_sidebar_collapsed', String(sidebarCollapsed));
+    } catch {
+      // Ignore
+    }
+  }, [sidebarCollapsed]);
+
+  // Apply data-theme & data-mode attributes + CSS Custom Properties on <html>
+  useEffect(() => {
+    const themeKey = normalizeThemeKey(data.profile?.roomTheme);
+    const theme = ROOM_THEMES[themeKey];
+    const accent = data.profile?.accentColor || theme.accent;
+    const root = document.documentElement;
+    root.setAttribute('data-theme', themeKey);
+    root.setAttribute('data-mode', theme.isDark ? 'dark' : 'light');
+    root.style.setProperty('--bloom-bg', theme.bg);
+    root.style.setProperty('--bloom-sidebar', theme.sidebar);
+    root.style.setProperty('--bloom-surface', theme.surface);
+    root.style.setProperty('--bloom-surface-alt', theme.surfaceAlt);
+    root.style.setProperty('--bloom-border', theme.border);
+    root.style.setProperty('--bloom-text', theme.text);
+    root.style.setProperty('--bloom-muted', theme.muted);
+    root.style.setProperty('--bloom-accent', accent);
+    root.classList.toggle('bloom-dark', Boolean(theme.isDark));
+  }, [data.profile?.roomTheme, data.profile?.accentColor]);
+
+  const actions = useMemo(
+    () => ({
+      updateProfile: (patch) =>
+        setData((prev) => ({
+          ...prev,
+          profile: { ...prev.profile, ...patch },
+        })),
+      cycleRoomTheme: () =>
+        setData((prev) => {
+          const keys = Object.keys(ROOM_THEMES);
+          const current = normalizeThemeKey(prev.profile?.roomTheme);
+          const nextKey = keys[(keys.indexOf(current) + 1) % keys.length];
+          return {
+            ...prev,
+            profile: {
+              ...prev.profile,
+              roomTheme: nextKey,
+              accentColor: ROOM_THEMES[nextKey].accent,
+            },
+          };
+        }),
+
+      // Top 3 Today
+      addTopThreeItem: (title) => {
+        const trimmed = title.trim();
+        if (!trimmed) return;
+        setData((prev) => {
+          const current = prev.topThree || [];
+          if (current.length >= 3) return prev;
+          return {
+            ...prev,
+            topThree: [...current, { id: createId('top'), title: trimmed, completed: false }],
+          };
+        });
+      },
+      toggleTopThree: (id) =>
+        setData((prev) => ({
+          ...prev,
+          topThree: (prev.topThree || []).map((item) =>
+            item.id === id ? { ...item, completed: !item.completed } : item
+          ),
+        })),
+      updateTopThreeItem: (id, title) =>
+        setData((prev) => ({
+          ...prev,
+          topThree: (prev.topThree || []).map((item) =>
+            item.id === id ? { ...item, title } : item
+          ),
+        })),
+
+      // Tasks
+      addTask: (title, tag = 'Personal', dueDate = getTodayKey()) => {
+        const trimmed = title.trim();
+        if (!trimmed) return;
+        setData((prev) => ({
+          ...prev,
+          tasks: [
+            { id: createId('task'), title: trimmed, completed: false, tag, dueDate },
+            ...prev.tasks,
+          ],
+        }));
+      },
+      toggleTask: (id) =>
+        setData((prev) => ({
+          ...prev,
+          tasks: prev.tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)),
+        })),
+      deleteTask: (id) =>
+        setData((prev) => ({
+          ...prev,
+          tasks: prev.tasks.filter((t) => t.id !== id),
+        })),
+      clearCompletedTasks: () =>
+        setData((prev) => ({
+          ...prev,
+          tasks: prev.tasks.filter((t) => !t.completed),
+        })),
+
+      // Habits (with Drink water sync + linked Goal auto-counting)
+      addHabit: (title, color = 'sage', area = 'Life', flowerType = 'daisy') => {
+        const trimmed = title.trim();
+        if (!trimmed) return;
+        setData((prev) => ({
+          ...prev,
+          habits: [
+            ...prev.habits,
+            {
+              id: createId('hab'),
+              title: trimmed,
+              color,
+              area,
+              flowerType,
+              timed: false,
+              progressLabel: 'Done',
+              completedDates: [],
+            },
+          ],
+        }));
+      },
+      toggleHabitDate: (id, dateKey = getTodayKey()) =>
+        setData((prev) => {
+          const targetHabit = prev.habits.find((h) => h.id === id);
+          if (!targetHabit) return prev;
+          const willComplete = !targetHabit.completedDates.includes(dateKey);
+
+          const nextHabits = prev.habits.map((h) => {
+            if (h.id !== id) return h;
+            return {
+              ...h,
+              completedDates: willComplete
+                ? [...h.completedDates, dateKey]
+                : h.completedDates.filter((d) => d !== dateKey),
+            };
+          });
+
+          let nextWaterByDate = prev.waterByDate;
+          if (isWaterHabit(targetHabit)) {
+            const goal = prev.profile.dailyWaterGoal || 8;
+            const currentWater = prev.waterByDate[dateKey] ?? 0;
+            nextWaterByDate = {
+              ...prev.waterByDate,
+              [dateKey]: willComplete ? Math.max(currentWater, goal) : 0,
+            };
+          }
+
+          // Auto-increment/decrement any Goal linked to this habit
+          const delta = willComplete ? 1 : -1;
+          const nextGoals = prev.goals.map((g) => {
+            if (g.linkedHabitId !== id || !g.targetCount) return g;
+            const nextCount = Math.max(0, Math.min(g.targetCount, (g.currentCount || 0) + delta));
+            return {
+              ...g,
+              currentCount: nextCount,
+              progress: Math.round((nextCount / g.targetCount) * 100),
+            };
+          });
+
+          const prevBank = prev.dayOffBank || { passes: 0, progress: 0 };
+          let nextPasses = prevBank.passes;
+          let nextProgress = prevBank.progress + (willComplete ? 1 : -1);
+          if (nextProgress >= 7) {
+            nextPasses += 1;
+            nextProgress -= 7;
+          } else if (nextProgress < 0) {
+            nextProgress = 0;
+          }
+
+          return {
+            ...prev,
+            habits: nextHabits,
+            waterByDate: nextWaterByDate,
+            goals: nextGoals,
+            dayOffBank: { passes: nextPasses, progress: nextProgress },
+          };
+        }),
+      deleteHabit: (id) =>
+        setData((prev) => ({
+          ...prev,
+          habits: prev.habits.filter((h) => h.id !== id),
+        })),
+
+      // Mood & Energy
+      setMoodForDate: (dateKey, mood, energy) =>
+        setData((prev) => ({
+          ...prev,
+          moodByDate: {
+            ...prev.moodByDate,
+            [dateKey]: {
+              ...(prev.moodByDate[dateKey] || { mood: 'Good', energy: 7 }),
+              ...(mood !== undefined ? { mood } : {}),
+              ...(energy !== undefined ? { energy } : {}),
+            },
+          },
+        })),
+
+      // Sleep tracker
+      setSleepHours: (dateKey, hours) => {
+        const clamped = Math.max(4, Math.min(12, Math.round(hours * 2) / 2));
+        setData((prev) => ({
+          ...prev,
+          sleepByDate: {
+            ...prev.sleepByDate,
+            [dateKey]: clamped,
+          },
+        }));
+      },
+
+      // Gratitude
+      addGratitudeItem: (dateKey, text) => {
+        const trimmed = text.trim();
+        if (!trimmed) return;
+        setData((prev) => ({
+          ...prev,
+          gratitudeByDate: {
+            ...prev.gratitudeByDate,
+            [dateKey]: [...(prev.gratitudeByDate[dateKey] || []), trimmed],
+          },
+        }));
+      },
+      setGratitudeSlot: (dateKey, slotIndex, text) =>
+        setData((prev) => {
+          const existing = [...(prev.gratitudeByDate[dateKey] || ['', '', ''])];
+          while (existing.length <= slotIndex) existing.push('');
+          existing[slotIndex] = text;
+          return {
+            ...prev,
+            gratitudeByDate: {
+              ...prev.gratitudeByDate,
+              [dateKey]: existing,
+            },
+          };
+        }),
+      removeGratitudeItem: (dateKey, index) =>
+        setData((prev) => ({
+          ...prev,
+          gratitudeByDate: {
+            ...prev.gratitudeByDate,
+            [dateKey]: (prev.gratitudeByDate[dateKey] || []).filter((_, i) => i !== index),
+          },
+        })),
+
+      // Water tracker (+2 XP per glass poured, synced with Drink water habit)
+      setWaterCount: (dateKey, count) =>
+        setData((prev) => {
+          const goal = prev.profile.dailyWaterGoal || 8;
+          const prevCount = prev.waterByDate[dateKey] ?? 0;
+          const clamped = Math.max(0, Math.min(12, count));
+          const delta = clamped - prevCount;
+          const reachedGoal = clamped >= goal;
+
+          const nextHabits = prev.habits.map((h) => {
+            if (!isWaterHabit(h)) return h;
+            const hasDate = h.completedDates.includes(dateKey);
+            if (reachedGoal && !hasDate) {
+              return { ...h, completedDates: [...h.completedDates, dateKey] };
+            }
+            if (!reachedGoal && hasDate) {
+              return { ...h, completedDates: h.completedDates.filter((d) => d !== dateKey) };
+            }
+            return h;
+          });
+
+          const prevBonusMap = prev.bonusXpByDate || {};
+          const nextDateBonus = Math.max(0, (prevBonusMap[dateKey] || 0) + delta * 2);
+
+          return {
+            ...prev,
+            waterByDate: { ...prev.waterByDate, [dateKey]: clamped },
+            habits: nextHabits,
+            bonusXpByDate: {
+              ...prevBonusMap,
+              [dateKey]: nextDateBonus,
+            },
+          };
+        }),
+
+      // Weekly Time Blocks
+      addTimeBlock: ({ title, dayIndex = 0, startHour = 9, durationHours = 1, color = 'sage' }) => {
+        const trimmed = title.trim();
+        if (!trimmed) return;
+        setData((prev) => ({
+          ...prev,
+          timeBlocks: [
+            ...prev.timeBlocks,
+            {
+              id: createId('blk'),
+              title: trimmed,
+              dayIndex: Number(dayIndex),
+              startHour: Number(startHour),
+              durationHours: Number(durationHours),
+              color,
+            },
+          ],
+        }));
+      },
+      deleteTimeBlock: (id) =>
+        setData((prev) => ({
+          ...prev,
+          timeBlocks: prev.timeBlocks.filter((b) => b.id !== id),
+        })),
+
+      // Goals
+      addGoal: ({
+        title,
+        subtitle = '',
+        category = 'Mind',
+        color = 'sage',
+        dueDate = 'Dec 31',
+        targetCount = 10,
+        unit = 'sessions',
+        milestones = [],
+      }) => {
+        const trimmed = title.trim();
+        if (!trimmed) return;
+        const target = Math.max(1, Number(targetCount) || 10);
+        setData((prev) => ({
+          ...prev,
+          goals: [
+            {
+              id: createId('goal'),
+              title: trimmed,
+              subtitle: subtitle.trim(),
+              category,
+              color,
+              dueDate,
+              currentCount: 0,
+              targetCount: target,
+              unit: unit.trim() || 'sessions',
+              progress: 0,
+              milestones: milestones
+                .map((m) => m.trim())
+                .filter(Boolean)
+                .map((text) => ({ id: createId('ms'), text, done: false })),
+            },
+            ...prev.goals,
+          ],
+        }));
+      },
+      toggleGoalMilestone: (goalId, milestoneId) =>
+        setData((prev) => ({
+          ...prev,
+          goals: prev.goals.map((g) => {
+            if (g.id !== goalId) return g;
+            const nextMilestones = g.milestones.map((m) =>
+              m.id === milestoneId ? { ...m, done: !m.done } : m
+            );
+            const doneCount = nextMilestones.filter((m) => m.done).length;
+            const computedProgress =
+              nextMilestones.length > 0
+                ? Math.round((doneCount / nextMilestones.length) * 100)
+                : g.progress || 0;
+            return { ...g, milestones: nextMilestones, progress: computedProgress };
+          }),
+        })),
+      adjustGoalCount: (goalId, delta) =>
+        setData((prev) => ({
+          ...prev,
+          goals: prev.goals.map((g) => {
+            if (g.id !== goalId) return g;
+            if (typeof g.targetCount === 'number' && g.targetCount > 0) {
+              const nextCount = Math.max(0, Math.min(g.targetCount, (g.currentCount || 0) + delta));
+              return {
+                ...g,
+                currentCount: nextCount,
+                progress: Math.round((nextCount / g.targetCount) * 100),
+              };
+            }
+            const nextProg = Math.max(0, Math.min(100, (g.progress || 0) + delta * 10));
+            return { ...g, progress: nextProg };
+          }),
+        })),
+      adjustGoalProgress: (goalId, delta) =>
+        setData((prev) => ({
+          ...prev,
+          goals: prev.goals.map((g) => {
+            if (g.id !== goalId) return g;
+            return { ...g, progress: Math.max(0, Math.min(100, (g.progress || 0) + delta)) };
+          }),
+        })),
+      addGoalMilestone: (goalId, text) => {
+        const trimmed = text.trim();
+        if (!trimmed) return;
+        setData((prev) => ({
+          ...prev,
+          goals: prev.goals.map((g) => {
+            if (g.id !== goalId) return g;
+            const nextMilestones = [...g.milestones, { id: createId('ms'), text: trimmed, done: false }];
+            const doneCount = nextMilestones.filter((m) => m.done).length;
+            return {
+              ...g,
+              milestones: nextMilestones,
+              progress: Math.round((doneCount / nextMilestones.length) * 100),
+            };
+          }),
+        }));
+      },
+      deleteGoal: (id) =>
+        setData((prev) => ({
+          ...prev,
+          goals: prev.goals.filter((g) => g.id !== id),
+        })),
+
+      // Journal
+      addJournalEntry: ({ title, content, mood = 'Good', date = getTodayKey() }) => {
+        const trimmedContent = content.trim();
+        if (!trimmedContent) return;
+        setData((prev) => ({
+          ...prev,
+          journalEntries: [
+            {
+              id: createId('jrn'),
+              date,
+              title: title.trim() || 'Daily Reflection',
+              content: trimmedContent,
+              mood,
+            },
+            ...prev.journalEntries,
+          ],
+        }));
+      },
+      deleteJournalEntry: (id) =>
+        setData((prev) => ({
+          ...prev,
+          journalEntries: prev.journalEntries.filter((entry) => entry.id !== id),
+        })),
+
+      // Library Books
+      addBook: ({
+        title,
+        author = '',
+        status = 'reading',
+        totalPages = 280,
+        spineColor = '#6F9277',
+        notes = '',
+      }) => {
+        const trimmed = title.trim();
+        if (!trimmed) return;
+        const pages = Math.max(20, Number(totalPages) || 280);
+        setData((prev) => ({
+          ...prev,
+          readingList: [
+            {
+              id: createId('bk'),
+              title: trimmed,
+              author: author.trim() || 'Unknown author',
+              status,
+              currentPage: status === 'finished' ? pages : 0,
+              totalPages: pages,
+              spineColor,
+              notes,
+            },
+            ...prev.readingList,
+          ],
+        }));
+      },
+      updateBook: (id, patch) =>
+        setData((prev) => ({
+          ...prev,
+          readingList: prev.readingList.map((b) => (b.id === id ? { ...b, ...patch } : b)),
+        })),
+      updateBookProgress: (id, currentPage) =>
+        setData((prev) => ({
+          ...prev,
+          readingList: prev.readingList.map((b) => {
+            if (b.id !== id) return b;
+            const total = b.totalPages || 250;
+            const clamped = Math.max(0, Math.min(total, Number(currentPage) || 0));
+            const nextStatus = clamped >= total ? 'finished' : 'reading';
+            return { ...b, currentPage: clamped, status: nextStatus };
+          }),
+        })),
+      setBookStatus: (id, status) =>
+        setData((prev) => ({
+          ...prev,
+          readingList: prev.readingList.map((b) => {
+            if (b.id !== id) return b;
+            const total = b.totalPages || 250;
+            return {
+              ...b,
+              status,
+              currentPage: status === 'finished' ? total : status === 'queued' ? 0 : b.currentPage,
+            };
+          }),
+        })),
+      deleteBook: (id) =>
+        setData((prev) => ({
+          ...prev,
+          readingList: prev.readingList.filter((b) => b.id !== id),
+        })),
+
+      // Money & Expenses
+      addExpense: ({ title, amount, category = 'Food & Drink', date = getTodayKey() }) => {
+        const trimmed = title.trim();
+        const numeric = Number(amount);
+        if (!trimmed || !Number.isFinite(numeric) || numeric <= 0) return;
+        setData((prev) => ({
+          ...prev,
+          expenses: [
+            {
+              id: createId('exp'),
+              title: trimmed,
+              amount: Math.round(numeric * 100) / 100,
+              category,
+              date,
+            },
+            ...prev.expenses,
+          ],
+        }));
+      },
+      deleteExpense: (id) =>
+        setData((prev) => ({
+          ...prev,
+          expenses: prev.expenses.filter((e) => e.id !== id),
+        })),
+
+      // Vision Board
+      addVisionItem: ({
+        type = 'text',
+        title,
+        subtitle = '',
+        color = 'sage',
+        artPreset = '',
+        imageData = '',
+        progressLabel = 'Getting started',
+        progressPct = 20,
+      }) => {
+        const trimmed = title.trim();
+        if (!trimmed && !imageData && !artPreset) return;
+        const rotations = [-2, 1.5, -1, 2, -1.5, 1];
+        const clampedPct = Math.max(0, Math.min(100, Number(progressPct) || 0));
+        setData((prev) => ({
+          ...prev,
+          visionItems: [
+            {
+              id: createId('vis'),
+              type,
+              title: trimmed || 'Visual inspiration',
+              subtitle: subtitle.trim(),
+              progressLabel: progressLabel.trim() || `${clampedPct}% complete`,
+              progressPct: clampedPct,
+              color,
+              rotation: rotations[prev.visionItems.length % rotations.length],
+              ...(artPreset ? { artPreset } : {}),
+              ...(imageData ? { imageData } : {}),
+            },
+            ...prev.visionItems,
+          ],
+        }));
+      },
+      adjustVisionProgress: (id, delta) =>
+        setData((prev) => ({
+          ...prev,
+          visionItems: prev.visionItems.map((item) => {
+            if (item.id !== id) return item;
+            const nextPct = Math.max(0, Math.min(100, (item.progressPct ?? 0) + delta));
+            return { ...item, progressPct: nextPct };
+          }),
+        })),
+      reorderVisionItems: (fromIndex, toIndex) =>
+        setData((prev) => {
+          if (
+            fromIndex === toIndex ||
+            fromIndex < 0 ||
+            toIndex < 0 ||
+            fromIndex >= prev.visionItems.length ||
+            toIndex >= prev.visionItems.length
+          ) {
+            return prev;
+          }
+          const updated = [...prev.visionItems];
+          const [moved] = updated.splice(fromIndex, 1);
+          updated.splice(toIndex, 0, moved);
+          return { ...prev, visionItems: updated };
+        }),
+      deleteVisionItem: (id) =>
+        setData((prev) => ({
+          ...prev,
+          visionItems: prev.visionItems.filter((v) => v.id !== id),
+        })),
+
+      // Notes
+      addNote: ({ title, content, tags = [], color = 'butter' }) => {
+        const trimmedTitle = title.trim();
+        const trimmedContent = content.trim();
+        if (!trimmedTitle && !trimmedContent) return;
+        setData((prev) => ({
+          ...prev,
+          notes: [
+            {
+              id: createId('note'),
+              title: trimmedTitle || 'Untitled note',
+              content: trimmedContent,
+              tags: tags.map((t) => t.trim()).filter(Boolean),
+              color,
+              updatedAt: getTodayKey(),
+            },
+            ...prev.notes,
+          ],
+        }));
+      },
+      updateNote: (id, patch) =>
+        setData((prev) => ({
+          ...prev,
+          notes: prev.notes.map((n) =>
+            n.id === id ? { ...n, ...patch, updatedAt: getTodayKey() } : n
+          ),
+        })),
+      deleteNote: (id) =>
+        setData((prev) => ({
+          ...prev,
+          notes: prev.notes.filter((n) => n.id !== id),
+        })),
+
+      // Sunday Reset
+      saveSundayReset: (weekKey, patch) =>
+        setData((prev) => ({
+          ...prev,
+          sundayResets: {
+            ...prev.sundayResets,
+            [weekKey]: {
+              proudOf: '',
+              letGo: '',
+              nextWeekFocus: '',
+              rituals: {
+                tidySpace: false,
+                reviewCalendar: false,
+                freshSheets: false,
+                planMeals: false,
+              },
+              ...(prev.sundayResets[weekKey] || {}),
+              ...patch,
+            },
+          },
+        })),
+
+      // Forgiving Streaks: Saved Day Off Pass
+      useDayOffPass: (habitId, dateKey) =>
+        setData((prev) => {
+          const bank = prev.dayOffBank || { passes: 0, progress: 0 };
+          if (bank.passes <= 0) return prev;
+
+          const usedMap = prev.usedDayOffDatesByHabit || {};
+          const existing = usedMap[habitId] || [];
+          if (existing.includes(dateKey)) return prev;
+
+          return {
+            ...prev,
+            dayOffBank: { ...bank, passes: bank.passes - 1 },
+            usedDayOffDatesByHabit: {
+              ...usedMap,
+              [habitId]: [...existing, dateKey],
+            },
+          };
+        }),
+
+      // Guided Breathing Session
+      completeBreathingSession: (minutes = 1) =>
+        setData((prev) => {
+          const today = getTodayKey();
+          const prevBonusMap = prev.bonusXpByDate || {};
+          const xpGain = Math.max(10, minutes * 10);
+          const nextHabits = prev.habits.map((h) => {
+            const isMeditation =
+              h.id === 'hab_meditation' || h.title.trim().toLowerCase().includes('meditat');
+            if (!isMeditation || h.completedDates.includes(today)) return h;
+            return { ...h, completedDates: [...h.completedDates, today] };
+          });
+
+          return {
+            ...prev,
+            habits: nextHabits,
+            bonusXpByDate: {
+              ...prevBonusMap,
+              [today]: (prevBonusMap[today] || 0) + xpGain,
+            },
+          };
+        }),
+
+      // Unscheduled Tray
+      addUnscheduledBlock: ({ title, durationHours = 1, color = 'sage' }) => {
+        const trimmed = title.trim();
+        if (!trimmed) return;
+        setData((prev) => ({
+          ...prev,
+          unscheduledBlocks: [
+            ...(prev.unscheduledBlocks || []),
+            {
+              id: createId('un'),
+              title: trimmed,
+              durationHours: Number(durationHours) || 1,
+              color,
+            },
+          ],
+        }));
+      },
+      deleteUnscheduledBlock: (id) =>
+        setData((prev) => ({
+          ...prev,
+          unscheduledBlocks: (prev.unscheduledBlocks || []).filter((u) => u.id !== id),
+        })),
+
+      // Backup / Reset
+      importAllData: (imported) => {
+        if (!imported || typeof imported !== 'object') return false;
+        const empty = buildEmptyState();
+        setData({
+          ...empty,
+          ...imported,
+          profile: { ...empty.profile, ...(imported.profile || {}) },
+          budgets: { ...empty.budgets, ...(imported.budgets || {}) },
+        });
+        return true;
+      },
+      resetToSample: () => setData(buildSeedState()),
+      clearAllData: () => {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch {
+          // Ignore storage error
+        }
+        setData(buildEmptyState());
+      },
+    }),
+    []
+  );
+
+  const forestStats = useMemo(() => {
+    const totalCheckIns = data.habits.reduce(
+      (sum, habit) => sum + (habit.completedDates?.length || 0),
+      0
+    );
+    const today = getTodayKey();
+    const todayCompleted = data.habits.filter((h) => h.completedDates.includes(today)).length;
+    const usedMap = data.usedDayOffDatesByHabit || {};
+    const bestStreak = data.habits.reduce(
+      (max, h) =>
+        Math.max(max, calculateHabitStreak(h.completedDates, today, usedMap[h.id] || [])),
+      0
+    );
+    const bonusMap = data.bonusXpByDate || {};
+    const totalBonusXp = Object.values(bonusMap).reduce((s, v) => s + v, 0);
+    const todayBonusXp = bonusMap[today] || 0;
+
+    // 10 XP per habit completion + bonus XP; Level thresholds of 800 XP per level
+    const totalXp = totalCheckIns * 10 + totalBonusXp;
+    const todayXp = todayCompleted * 10 + todayBonusXp;
+    const xpPerLevel = 800;
+    const level = Math.floor(totalXp / xpPerLevel) + 1;
+    const xpIntoLevel = totalXp % xpPerLevel;
+    const xpToNext = xpPerLevel - xpIntoLevel;
+
+    const bank = data.dayOffBank || { passes: 0, progress: 0 };
+    const dayOffPasses = bank.passes;
+    const completionsTowardNextPass = bank.progress;
+
+    // Area balance stats for Life Balance widget
+    const calcAreaPct = (areaName) => {
+      const areaHabits = data.habits.filter((h) => (h.area || 'Life') === areaName);
+      if (areaHabits.length === 0) return 0;
+      let totalHits = 0;
+      for (const h of areaHabits) {
+        const set = new Set(h.completedDates);
+        for (let d = 0; d < 7; d += 1) {
+          if (set.has(shiftDateKey(today, -d))) totalHits += 1;
+        }
+      }
+      return Math.round((totalHits / (areaHabits.length * 7)) * 100);
+    };
+
+    const bodyPct = calcAreaPct('Body');
+    const mindPct = calcAreaPct('Mind');
+    const lifePct = calcAreaPct('Life');
+    const overallBalance = Math.round((bodyPct + mindPct + lifePct) / 3);
+
+    return {
+      totalCheckIns,
+      todayCompleted,
+      bestStreak,
+      totalXp,
+      todayXp,
+      level,
+      xpIntoLevel,
+      xpPerLevel,
+      xpToNext,
+      dayOffPasses,
+      completionsTowardNextPass,
+      bodyPct,
+      mindPct,
+      lifePct,
+      overallBalance,
+    };
+  }, [data.habits, data.usedDayOffDatesByHabit, data.bonusXpByDate]);
+
+  const value = {
+    data,
+    forestStats,
+    activeTab,
+    setActiveTab,
+    sidebarCollapsed,
+    setSidebarCollapsed,
+    toggleSidebar: () => setSidebarCollapsed((c) => !c),
+    ...actions,
+  };
+
+  return <BloomContext.Provider value={value}>{children}</BloomContext.Provider>;
+}
+
+export function useBloom() {
+  const ctx = useContext(BloomContext);
+  if (!ctx) {
+    throw new Error('useBloom must be used inside a BloomProvider');
+  }
+  return ctx;
+}

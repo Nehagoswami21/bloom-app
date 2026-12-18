@@ -1,0 +1,387 @@
+import { useRef, useState } from 'react';
+import {
+  Check,
+  Download,
+  Palette,
+  RotateCcw,
+  SlidersHorizontal,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { normalizeThemeKey, ROOM_THEMES, useBloom } from '../context/BloomContext';
+
+const ACCENT_PRESETS = [
+  '#5F7F66',
+  '#C4826D',
+  '#8E77B2',
+  '#5584AB',
+  '#C99B3B',
+  '#B86B82',
+];
+
+export default function Settings() {
+  const {
+    data,
+    updateProfile,
+    importAllData,
+    resetToSample,
+    clearAllData,
+  } = useBloom();
+
+  const [name, setName] = useState(data.profile.name || '');
+  const [dailyIntention, setDailyIntention] = useState(data.profile.dailyIntention || '');
+  const [waterGoal, setWaterGoal] = useState(data.profile.dailyWaterGoal || 8);
+  const [currency, setCurrency] = useState(data.profile.currency || 'INR');
+  const [savedNotice, setSavedNotice] = useState('');
+  const [dataNotice, setDataNotice] = useState('');
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const fileInputRef = useRef(null);
+
+  const activeRoomTheme = normalizeThemeKey(data.profile.roomTheme);
+  const activeAccent = data.profile.accentColor || ROOM_THEMES[activeRoomTheme].accent;
+
+  const handleSaveProfile = (e) => {
+    e.preventDefault();
+    updateProfile({
+      name: name.trim() || data.profile.name || 'Friend',
+      dailyIntention: dailyIntention.trim(),
+      dailyWaterGoal: Math.max(1, Math.min(12, Number(waterGoal) || 8)),
+      currency,
+    });
+    setSavedNotice('Settings saved');
+    setTimeout(() => setSavedNotice(''), 2500);
+  };
+
+  const handleExport = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bloom-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setDataNotice('Backup downloaded as JSON');
+  };
+
+  const handleImport = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        const ok = importAllData(parsed);
+        if (ok) {
+          setName(parsed.profile?.name || '');
+          setDailyIntention(parsed.profile?.dailyIntention || '');
+          setWaterGoal(parsed.profile?.dailyWaterGoal || 8);
+          setCurrency(parsed.profile?.currency || 'INR');
+          setDataNotice('Backup restored successfully');
+        } else {
+          setDataNotice('Invalid backup file.');
+        }
+      } catch {
+        setDataNotice('Could not read JSON file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <p className="text-xs uppercase tracking-[0.14em] opacity-70 font-medium">
+          Preferences &amp; Privacy
+        </p>
+        <h1 className="font-serif text-3xl sm:text-4xl font-medium mt-1">
+          Settings
+        </h1>
+      </header>
+
+      {/* Room Themes & Custom Accent Card */}
+      <section className="rounded-2xl bg-[#1B1D22] border border-[#2A2D35] p-5 sm:p-6 shadow-bloom text-[#F3F4F6] space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-serif text-2xl font-medium">Room Themes</h2>
+            <p className="text-xs sm:text-sm text-[#9CA3AF] mt-0.5">
+              Applies across the entire app via <code className="text-xs">data-theme</code>
+            </p>
+          </div>
+          <span className="w-10 h-10 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-[#9CA3AF]">
+            <Palette className="w-5 h-5" style={{ color: activeAccent }} />
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {Object.entries(ROOM_THEMES).map(([key, theme]) => {
+            const selected = activeRoomTheme === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => updateProfile({ roomTheme: key, accentColor: theme.accent })}
+                className={`rounded-2xl p-4 border text-left transition-all cursor-pointer flex items-center justify-between gap-3 sm:block ${
+                  selected ? 'ring-2 shadow-bloom-sm' : 'hover:opacity-95'
+                }`}
+                style={{
+                  backgroundColor: theme.bg,
+                  color: theme.text,
+                  borderColor: selected ? theme.accent : theme.border,
+                  boxShadow: selected ? `0 0 0 2px ${theme.accent}44` : undefined,
+                }}
+              >
+                <div className="flex items-center justify-between sm:mb-3">
+                  {/* Circular split-color preview swatch */}
+                  <span
+                    aria-hidden="true"
+                    className="w-8 h-8 rounded-full border shadow-xs shrink-0"
+                    style={{
+                      background: `linear-gradient(135deg, ${theme.bg} 50%, ${theme.accent} 50%)`,
+                      borderColor: theme.border,
+                    }}
+                  />
+                  {selected && (
+                    <span
+                      className="w-5 h-5 rounded-full flex items-center justify-center shrink-0 hidden sm:flex"
+                      style={{ backgroundColor: `${theme.accent}22`, color: theme.accent }}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                    </span>
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="font-serif text-sm font-semibold leading-tight truncate">
+                    {theme.label}
+                  </p>
+                  <p className="text-[11px] opacity-75 mt-0.5 truncate">{theme.subtitle}</p>
+                </div>
+
+                {selected && (
+                  <Check className="w-4 h-4 shrink-0 sm:hidden" style={{ color: theme.accent }} />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="pt-3 border-t border-[#2A2D35] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+              Accent Color
+            </p>
+            <p className="text-xs text-[#6B7280]">Used for highlights and focus rings</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {ACCENT_PRESETS.map((hex) => (
+              <button
+                key={hex}
+                type="button"
+                onClick={() => updateProfile({ accentColor: hex })}
+                aria-label={`Select accent color ${hex}`}
+                className={`w-8 h-8 rounded-full cursor-pointer transition-transform ${
+                  activeAccent.toLowerCase() === hex.toLowerCase()
+                    ? 'ring-2 ring-offset-2 ring-offset-[#1B1D22] ring-white scale-110'
+                    : 'opacity-80 hover:opacity-100'
+                }`}
+                style={{ backgroundColor: hex }}
+              />
+            ))}
+            <label
+              title="Custom color picker"
+              className="ml-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#141518] border border-[#2A2D35] text-xs font-medium text-[#D1D5DB] cursor-pointer"
+            >
+              <span>Custom</span>
+              <input
+                type="color"
+                value={activeAccent}
+                onChange={(e) => updateProfile({ accentColor: e.target.value })}
+                aria-label="Custom accent color picker"
+                className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
+              />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start text-[#2F2A25]">
+        {/* Personalization Card */}
+        <form
+          onSubmit={handleSaveProfile}
+          className="rounded-3xl bg-white border border-[#EDE6DB] p-5 sm:p-6 shadow-bloom space-y-4"
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="font-serif text-2xl font-medium text-[#2F2A25]">Profile &amp; Goals</h2>
+              <p className="text-xs sm:text-sm text-[#7B7063] mt-0.5">
+                Customize your greeting and daily hydration target
+              </p>
+            </div>
+            <span className="w-10 h-10 rounded-2xl bg-[#EEF3EC] flex items-center justify-center text-[#54735B]">
+              <SlidersHorizontal className="w-5 h-5" />
+            </span>
+          </div>
+
+          <label className="block">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#7B7063]">
+              Display name
+            </span>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your name..."
+              className="mt-1.5 w-full min-h-[46px] px-4 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD3] text-sm text-[#2F2A25] focus:outline-none focus:ring-2 focus:ring-[#C5D8C0]"
+            />
+          </label>
+
+          <label className="block">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#7B7063]">
+              Daily intention
+            </span>
+            <input
+              type="text"
+              value={dailyIntention}
+              onChange={(e) => setDailyIntention(e.target.value)}
+              placeholder="Move gently today."
+              className="mt-1.5 w-full min-h-[46px] px-4 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD3] text-sm text-[#2F2A25] focus:outline-none focus:ring-2 focus:ring-[#C5D8C0]"
+            />
+          </label>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#7B7063]">
+                Daily water goal (glasses)
+              </span>
+              <input
+                type="number"
+                min={1}
+                max={12}
+                value={waterGoal}
+                onChange={(e) => setWaterGoal(e.target.value)}
+                className="mt-1.5 w-full min-h-[46px] px-4 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD3] text-sm text-[#2F2A25] focus:outline-none focus:ring-2 focus:ring-[#C5D8C0]"
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#7B7063]">
+                Currency
+              </span>
+              <select
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className="mt-1.5 w-full min-h-[46px] px-3.5 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD3] text-sm text-[#2F2A25] focus:outline-none focus:ring-2 focus:ring-[#C5D8C0]"
+              >
+                <option value="INR">₹ INR (Indian Rupee)</option>
+                <option value="USD">$ USD (US Dollar)</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <span className="text-xs font-medium text-[#54735B]">{savedNotice}</span>
+            <button
+              type="submit"
+              style={{ backgroundColor: activeAccent }}
+              className="min-h-[46px] px-5 rounded-2xl text-white text-sm font-medium flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
+            >
+              <Check className="w-4 h-4" />
+              <span>Save changes</span>
+            </button>
+          </div>
+        </form>
+
+        {/* Backup & Reset Card */}
+        <section className="rounded-3xl bg-[#FDF6E3] border border-[#F2E4C2] p-5 sm:p-6 shadow-bloom space-y-4">
+          <div>
+            <h2 className="font-serif text-2xl font-medium text-[#3F341D]">
+              Backup &amp; Reset
+            </h2>
+            <p className="text-xs sm:text-sm text-[#7A6740] mt-0.5">
+              Offline-first: all data lives privately in your browser&apos;s{' '}
+              <code className="px-1.5 py-0.5 rounded bg-white/70 text-xs">localStorage</code>.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={handleExport}
+              className="min-h-[48px] px-4 rounded-2xl bg-white hover:bg-[#FAF5E6] border border-[#EAD9AE] text-sm font-medium text-[#463A20] flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              <span>Export JSON</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="min-h-[48px] px-4 rounded-2xl bg-white hover:bg-[#FAF5E6] border border-[#EAD9AE] text-sm font-medium text-[#463A20] flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Upload className="w-4 h-4" />
+              <span>Import JSON</span>
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json"
+              onChange={handleImport}
+              className="hidden"
+            />
+
+            <button
+              type="button"
+              onClick={() => {
+                resetToSample();
+                setName('Neha');
+                setWaterGoal(8);
+                setCurrency('INR');
+                setConfirmClear(false);
+                setDataNotice('Sample preview loaded');
+              }}
+              className="min-h-[48px] px-4 rounded-2xl bg-white/80 hover:bg-white border border-[#EAD9AE] text-sm font-medium text-[#5E4E2B] flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Load Sample Preview</span>
+            </button>
+
+            {confirmClear ? (
+              <button
+                type="button"
+                onClick={() => {
+                  clearAllData();
+                  setName('');
+                  setDailyIntention('');
+                  setWaterGoal(8);
+                  setConfirmClear(false);
+                }}
+                className="min-h-[48px] px-4 rounded-2xl bg-[#B45340] hover:bg-[#9E4534] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Confirm Reset &amp; Start Fresh</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClear(true)}
+                className="min-h-[48px] px-4 rounded-2xl bg-[#F9ECE8] hover:bg-[#F4DFD8] border border-[#E8C8BE] text-sm font-medium text-[#8C4535] flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Reset App &amp; Start Fresh</span>
+              </button>
+            )}
+          </div>
+
+          {dataNotice && (
+            <p className="text-xs font-medium text-[#6B5423] bg-white/80 rounded-2xl px-4 py-2.5">
+              {dataNotice}
+            </p>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

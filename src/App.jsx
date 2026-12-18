@@ -1,0 +1,261 @@
+import { useEffect, useState } from 'react';
+import {
+  BookMarked,
+  Compass,
+  Flower2,
+  Plus,
+  Settings as SettingsIcon,
+  Sparkles,
+  StickyNote,
+  SunDim,
+  Wallet,
+} from 'lucide-react';
+import { BloomProvider, useBloom } from './context/BloomContext';
+import Sidebar from './components/Sidebar';
+import BottomNav from './components/BottomNav';
+import QuickAddModal from './components/QuickAddModal';
+import OnboardingModal from './components/OnboardingModal';
+import Today from './pages/Today';
+import Calendar from './pages/Calendar';
+import Goals from './pages/Goals';
+import Journal from './pages/Journal';
+import Library from './pages/Library';
+import Money from './pages/Money';
+import VisionBoard from './pages/VisionBoard';
+import Notes from './pages/Notes';
+import SundayReset from './pages/SundayReset';
+import Settings from './pages/Settings';
+
+const MORE_CARDS = [
+  { id: 'library', title: 'Library', subtitle: 'Bookshelf & reading progress', icon: BookMarked, tint: 'text-[#E5A07E]' },
+  { id: 'money', title: 'Money', subtitle: 'Monthly spending & budgets', icon: Wallet, tint: 'text-[#7CC49E]' },
+  { id: 'vision', title: 'Vision Board', subtitle: 'Polaroids & 2027 dreams', icon: Sparkles, tint: 'text-[#E8B86D]' },
+  { id: 'notes', title: 'Notes', subtitle: 'Things worth keeping', icon: StickyNote, tint: 'text-[#89B4FA]' },
+  { id: 'sunday-reset', title: 'Sunday Reset', subtitle: 'Weekly review & reflection', icon: SunDim, tint: 'text-[#B89CF5]' },
+  { id: 'areas', title: 'Life Areas', subtitle: 'Body, Mind & Life pillars', icon: Compass, tint: 'text-[#7DD3C0]' },
+  { id: 'settings', title: 'Settings', subtitle: 'Themes, water goal & backup', icon: SettingsIcon, tint: 'text-[#9CA3AF]' },
+];
+
+function MoreMenu() {
+  const { setActiveTab } = useBloom();
+  return (
+    <div className="space-y-6">
+      <header>
+        <p className="text-xs uppercase tracking-[0.14em] opacity-60 font-medium">
+          Explore Bloom
+        </p>
+        <h1 className="font-serif text-3xl sm:text-4xl font-medium mt-1">
+          More Spaces
+        </h1>
+      </header>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        {MORE_CARDS.map((card) => {
+          const Icon = card.icon;
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => setActiveTab(card.id)}
+              className="min-h-[88px] rounded-2xl bg-[#1B1D22] border border-[#2A2D35] hover:border-[#3A3F4B] p-4 shadow-bloom text-left flex items-center gap-4 active:scale-[0.99] transition-all cursor-pointer text-[#F3F4F6]"
+            >
+              <span className={`w-11 h-11 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center shrink-0 ${card.tint}`}>
+                <Icon className="w-5 h-5" />
+              </span>
+              <div>
+                <h2 className="font-serif text-lg font-medium">{card.title}</h2>
+                <p className="text-xs text-[#9CA3AF] mt-0.5">{card.subtitle}</p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function AreasView() {
+  const { data, forestStats, setActiveTab } = useBloom();
+  const pillars = [
+    { name: 'Body', pct: forestStats.bodyPct, color: '#E888A6', desc: 'Movement, sleep, hydration & skincare' },
+    { name: 'Mind', pct: forestStats.mindPct, color: '#7D97F4', desc: 'Meditation, reading, deep work & learning' },
+    { name: 'Life', pct: forestStats.lifePct, color: '#74C9A5', desc: 'Finances, home reset & family connection' },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <p className="text-xs uppercase tracking-[0.14em] opacity-60 font-medium">
+          Pillars of Living
+        </p>
+        <h1 className="font-serif text-3xl sm:text-4xl font-medium mt-1">
+          Life Areas
+        </h1>
+      </header>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {pillars.map((pillar) => {
+          const areaHabits = data.habits.filter((h) => (h.area || 'Life') === pillar.name);
+          return (
+            <section
+              key={pillar.name}
+              className="rounded-2xl bg-[#1B1D22] border border-[#2A2D35] p-5 shadow-bloom space-y-4 text-[#F3F4F6]"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-serif text-2xl font-medium">{pillar.name}</h2>
+                  <p className="text-xs text-[#9CA3AF] mt-0.5">{pillar.desc}</p>
+                </div>
+                <span
+                  className="text-xl font-serif font-medium tabular-nums"
+                  style={{ color: pillar.color }}
+                >
+                  {pillar.pct}%
+                </span>
+              </div>
+
+              <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{ width: `${pillar.pct}%`, backgroundColor: pillar.color }}
+                />
+              </div>
+
+              <ul className="space-y-1.5">
+                {areaHabits.map((h) => (
+                  <li
+                    key={h.id}
+                    className="text-xs text-[#D1D5DB] bg-white/[0.03] border border-white/[0.06] rounded-xl px-3 py-2 flex items-center justify-between"
+                  >
+                    <span>{h.title}</span>
+                    <span className="text-[#9CA3AF]">{h.completedDates.length} check-ins</span>
+                  </li>
+                ))}
+              </ul>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('today')}
+                className="text-xs font-semibold text-[#8FB4FA] hover:underline cursor-pointer"
+              >
+                Tend {pillar.name} habits on Today →
+              </button>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function BloomShell() {
+  const { data, activeTab, setActiveTab } = useBloom();
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const needsOnboarding = !data.profile?.name?.trim();
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuickAddOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const renderPage = () => {
+    switch (activeTab) {
+      case 'calendar':
+        return <Calendar />;
+      case 'goals':
+        return <Goals />;
+      case 'journal':
+        return <Journal />;
+      case 'library':
+        return <Library />;
+      case 'money':
+        return <Money />;
+      case 'vision':
+        return <VisionBoard />;
+      case 'notes':
+        return <Notes />;
+      case 'sunday-reset':
+        return <SundayReset />;
+      case 'areas':
+        return <AreasView />;
+      case 'settings':
+        return <Settings />;
+      case 'more':
+        return <MoreMenu />;
+      case 'today':
+      default:
+        return <Today />;
+    }
+  };
+
+  return (
+    <div
+      style={{ backgroundColor: 'var(--bloom-bg)', color: 'var(--bloom-text)' }}
+      className="min-h-screen flex flex-col md:flex-row transition-colors duration-300"
+    >
+      {/* Desktop Left Icon Rail Sidebar */}
+      <Sidebar onOpenQuickAdd={() => setQuickAddOpen(true)} />
+
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Compact Mobile Top Header */}
+        <div
+          style={{
+            backgroundColor: 'var(--bloom-bg)',
+            borderColor: 'var(--bloom-border)',
+          }}
+          className="md:hidden sticky top-0 z-30 backdrop-blur-md border-b px-4 pt-safe pb-3 flex items-center justify-between"
+        >
+          <button
+            type="button"
+            onClick={() => setActiveTab('today')}
+            className="flex items-center gap-2.5 cursor-pointer"
+          >
+            <div className="w-9 h-9 rounded-2xl bg-[#4B8BF5]/15 border border-[#4B8BF5]/30 flex items-center justify-center text-[#8FB4FA]">
+              <Flower2 className="w-5 h-5" />
+            </div>
+            <span className="font-serif text-xl font-medium tracking-tight">
+              Bloom
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setQuickAddOpen(true)}
+            className="min-h-[36px] px-3.5 rounded-full bg-[#4B8BF5] hover:bg-[#3B7BE5] text-white text-xs font-semibold flex items-center gap-1.5 shadow-bloom-sm cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Quick Add</span>
+          </button>
+        </div>
+
+        <main className="flex-1 w-full max-w-[1380px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 pb-main-safe">
+          {renderPage()}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <BottomNav />
+
+      {/* Smart Quick-Add Modal */}
+      <QuickAddModal open={quickAddOpen} onClose={() => setQuickAddOpen(false)} />
+
+      {/* First-Time Welcome Onboarding */}
+      {needsOnboarding && <OnboardingModal />}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <BloomProvider>
+      <BloomShell />
+    </BloomProvider>
+  );
+}

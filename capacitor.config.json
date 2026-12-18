@@ -1,0 +1,15 @@
+{
+  "appId": "com.bloom.app",
+  "appName": "Bloom",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#FAF8F5"
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "LIGHT",
+      "backgroundColor": "#FAF8F5"
+    }
+  }
+}
