@@ -6,6 +6,7 @@ import {
   BookMarked,
   Compass,
   Flower2,
+  MessageSquareHeart,
   Plus,
   Settings as SettingsIcon,
   Sparkles,
@@ -17,6 +18,7 @@ import { BloomProvider, useBloom } from './context/BloomContext';
 import Sidebar from './components/Sidebar';
 import BottomNav from './components/BottomNav';
 import QuickAddModal from './components/QuickAddModal';
+import FeedbackModal from './components/FeedbackModal';
 import OnboardingModal from './components/OnboardingModal';
 import Today from './pages/Today';
 import Calendar from './pages/Calendar';
@@ -37,9 +39,10 @@ const MORE_CARDS = [
   { id: 'sunday-reset', title: 'Sunday Reset', subtitle: 'Weekly review & reflection', icon: SunDim, tint: 'text-[#B89CF5]' },
   { id: 'areas', title: 'Life Areas', subtitle: 'Body, Mind & Life pillars', icon: Compass, tint: 'text-[#7DD3C0]' },
   { id: 'settings', title: 'Settings', subtitle: 'Themes, water goal & backup', icon: SettingsIcon, tint: 'text-[#9CA3AF]' },
+  { id: 'feedback', title: 'Send Feedback', subtitle: 'Share ideas, ratings & bugs', icon: MessageSquareHeart, tint: 'text-[#E58D9D]' },
 ];
 
-function MoreMenu() {
+function MoreMenu({ onOpenFeedback }) {
   const { setActiveTab } = useBloom();
   return (
     <div className="space-y-6">
@@ -59,7 +62,7 @@ function MoreMenu() {
             <button
               key={card.id}
               type="button"
-              onClick={() => setActiveTab(card.id)}
+              onClick={() => (card.id === 'feedback' ? onOpenFeedback() : setActiveTab(card.id))}
               className="min-h-[88px] rounded-2xl bg-[#1B1D22] border border-[#2A2D35] hover:border-[#3A3F4B] p-4 shadow-bloom text-left flex items-center gap-4 active:scale-[0.99] transition-all cursor-pointer text-[#F3F4F6]"
             >
               <span className={`w-11 h-11 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center shrink-0 ${card.tint}`}>
@@ -154,9 +157,12 @@ function AreasView() {
 function BloomShell() {
   const { data, activeTab, setActiveTab, goBack, canGoBack } = useBloom();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const needsOnboarding = !data.profile?.name?.trim();
   const quickAddOpenRef = useRef(quickAddOpen);
   quickAddOpenRef.current = quickAddOpen;
+  const feedbackOpenRef = useRef(feedbackOpen);
+  feedbackOpenRef.current = feedbackOpen;
   const goBackRef = useRef(goBack);
   goBackRef.current = goBack;
 
@@ -176,6 +182,10 @@ function BloomShell() {
     if (!Capacitor.isNativePlatform()) return undefined;
     let listenerHandle = null;
     CapApp.addListener('backButton', () => {
+      if (feedbackOpenRef.current) {
+        setFeedbackOpen(false);
+        return;
+      }
       if (quickAddOpenRef.current) {
         setQuickAddOpen(false);
         return;
@@ -214,9 +224,9 @@ function BloomShell() {
       case 'areas':
         return <AreasView />;
       case 'settings':
-        return <Settings />;
+        return <Settings onOpenFeedback={() => setFeedbackOpen(true)} />;
       case 'more':
-        return <MoreMenu />;
+        return <MoreMenu onOpenFeedback={() => setFeedbackOpen(true)} />;
       case 'today':
       default:
         return <Today />;
@@ -229,7 +239,10 @@ function BloomShell() {
       className="min-h-screen flex flex-col md:flex-row transition-colors duration-300"
     >
       {/* Desktop Left Icon Rail Sidebar */}
-      <Sidebar onOpenQuickAdd={() => setQuickAddOpen(true)} />
+      <Sidebar
+        onOpenQuickAdd={() => setQuickAddOpen(true)}
+        onOpenFeedback={() => setFeedbackOpen(true)}
+      />
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
@@ -286,6 +299,9 @@ function BloomShell() {
 
       {/* Smart Quick-Add Modal */}
       <QuickAddModal open={quickAddOpen} onClose={() => setQuickAddOpen(false)} />
+
+      {/* User Feedback Modal */}
+      <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
 
       {/* First-Time Welcome Onboarding */}
       {needsOnboarding && <OnboardingModal />}

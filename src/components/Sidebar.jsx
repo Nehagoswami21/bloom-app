@@ -6,6 +6,7 @@ import {
   ChevronsRight,
   Compass,
   LayoutGrid,
+  MessageSquareHeart,
   Palette,
   Plus,
   Settings as SettingsIcon,
@@ -39,7 +40,7 @@ export const MOBILE_NAV_ITEMS = [
   { id: 'more', label: 'More', ariaLabel: 'More pages and settings', icon: LayoutGrid },
 ];
 
-export default function Sidebar({ onOpenQuickAdd }) {
+export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
   const {
     data,
     activeTab,
@@ -166,6 +167,19 @@ export default function Sidebar({ onOpenQuickAdd }) {
         >
           <Palette className="w-[18px] h-[18px] shrink-0" style={{ color: 'var(--bloom-accent)' }} />
           {!sidebarCollapsed && <span className="truncate text-[13px]">{currentThemeLabel}</span>}
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenFeedback}
+          aria-label="Send feedback"
+          title="Send Feedback"
+          className={`w-full flex items-center ${
+            sidebarCollapsed ? 'justify-center px-0' : 'justify-start px-3'
+          } min-h-[38px] gap-3 rounded-xl text-sm font-medium border border-transparent opacity-80 hover:opacity-100 hover:bg-white/5 transition-all cursor-pointer`}
+        >
+          <MessageSquareHeart className="w-[18px] h-[18px] shrink-0 text-[#E58D9D]" />
+          {!sidebarCollapsed && <span className="text-[13px]">Feedback</span>}
         </button>
 
         <button

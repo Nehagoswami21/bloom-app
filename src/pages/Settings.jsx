@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import {
   Check,
   Download,
+  MessageSquareHeart,
   Palette,
   RotateCcw,
   SlidersHorizontal,
@@ -19,7 +20,7 @@ const ACCENT_PRESETS = [
   '#B86B82',
 ];
 
-export default function Settings() {
+export default function Settings({ onOpenFeedback }) {
   const {
     data,
     updateProfile,
@@ -379,6 +380,23 @@ export default function Settings() {
             <p className="text-xs font-medium text-[#6B5423] bg-white/80 rounded-2xl px-4 py-2.5">
               {dataNotice}
             </p>
+          )}
+
+          {onOpenFeedback && (
+            <div className="pt-2 border-t border-[#EAD9AE] flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-[#3F341D]">Have feedback or an idea?</p>
+                <p className="text-xs text-[#7A6740]">Share ratings, suggestions, or bug reports.</p>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenFeedback}
+                className="min-h-[42px] px-4 rounded-2xl bg-[#3F341D] hover:bg-[#2F2614] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
+              >
+                <MessageSquareHeart className="w-4 h-4 text-[#E58D9D]" />
+                <span>Send Feedback</span>
+              </button>
+            </div>
           )}
         </section>
       </div>
