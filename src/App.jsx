@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { App as CapApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import {
+  ArrowLeft,
   BookMarked,
   Compass,
   Flower2,
@@ -149,9 +152,13 @@ function AreasView() {
 }
 
 function BloomShell() {
-  const { data, activeTab, setActiveTab } = useBloom();
+  const { data, activeTab, setActiveTab, goBack, canGoBack } = useBloom();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const needsOnboarding = !data.profile?.name?.trim();
+  const quickAddOpenRef = useRef(quickAddOpen);
+  quickAddOpenRef.current = quickAddOpen;
+  const goBackRef = useRef(goBack);
+  goBackRef.current = goBack;
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -162,6 +169,28 @@ function BloomShell() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Intercept Android hardware / gesture Back button in Capacitor native runtime
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return undefined;
+    let listenerHandle = null;
+    CapApp.addListener('backButton', () => {
+      if (quickAddOpenRef.current) {
+        setQuickAddOpen(false);
+        return;
+      }
+      if (goBackRef.current()) {
+        return;
+      }
+      CapApp.exitApp();
+    }).then((handle) => {
+      listenerHandle = handle;
+    });
+
+    return () => {
+      listenerHandle?.remove();
+    };
   }, []);
 
   const renderPage = () => {
@@ -212,18 +241,30 @@ function BloomShell() {
           }}
           className="md:hidden sticky top-0 z-30 backdrop-blur-md border-b px-4 pt-safe pb-3 flex items-center justify-between"
         >
-          <button
-            type="button"
-            onClick={() => setActiveTab('today')}
-            className="flex items-center gap-2.5 cursor-pointer"
-          >
-            <div className="w-9 h-9 rounded-2xl bg-[#4B8BF5]/15 border border-[#4B8BF5]/30 flex items-center justify-center text-[#8FB4FA]">
-              <Flower2 className="w-5 h-5" />
-            </div>
-            <span className="font-serif text-xl font-medium tracking-tight">
-              Bloom
-            </span>
-          </button>
+          <div className="flex items-center gap-2">
+            {canGoBack && activeTab !== 'today' && (
+              <button
+                type="button"
+                onClick={goBack}
+                aria-label="Go back"
+                className="w-9 h-9 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center active:scale-95 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActiveTab('today')}
+              className="flex items-center gap-2.5 cursor-pointer"
+            >
+              <div className="w-9 h-9 rounded-2xl bg-[#4B8BF5]/15 border border-[#4B8BF5]/30 flex items-center justify-center text-[#8FB4FA]">
+                <Flower2 className="w-5 h-5" />
+              </div>
+              <span className="font-serif text-xl font-medium tracking-tight">
+                Bloom
+              </span>
+            </button>
+          </div>
 
           <button
             type="button"

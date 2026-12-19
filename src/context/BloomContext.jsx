@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 
 const STORAGE_KEY = 'bloom_dashboard_state_v6';
 
@@ -857,7 +858,62 @@ const BloomContext = createContext(null);
 
 export function BloomProvider({ children }) {
   const [data, setData] = useState(loadInitialState);
-  const [activeTab, setActiveTab] = useState('today');
+  const [navStack, setNavStack] = useState(['today']);
+  const navStackRef = useRef(navStack);
+  navStackRef.current = navStack;
+
+  const activeTab = navStack[navStack.length - 1] || 'today';
+  const canGoBack = navStack.length > 1;
+
+  const setActiveTab = useCallback((nextTab) => {
+    const prev = navStackRef.current;
+    const current = prev[prev.length - 1];
+    if (current === nextTab) {
+      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (!Capacitor.isNativePlatform()) {
+      try {
+        window.history.pushState({ bloomTab: nextTab }, '');
+      } catch {
+        // Ignore history errors
+      }
+    }
+    const nextStack = nextTab === 'today' ? ['today'] : [...prev, nextTab];
+    navStackRef.current = nextStack;
+    setNavStack(nextStack);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, []);
+
+  const goBack = useCallback(() => {
+    const stack = navStackRef.current;
+    if (stack.length <= 1) return false;
+    const nextStack = stack.slice(0, -1);
+    navStackRef.current = nextStack;
+    setNavStack(nextStack);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    return true;
+  }, []);
+
+  // Browser back button support when running outside Capacitor native shell
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) return undefined;
+    try {
+      window.history.replaceState({ bloomTab: 'today' }, '');
+    } catch {
+      // Ignore
+    }
+    const onPopState = () => {
+      setNavStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   // Collapsed icon rail by default (w-16), expandable via >> button
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
@@ -1681,6 +1737,8 @@ export function BloomProvider({ children }) {
     forestStats,
     activeTab,
     setActiveTab,
+    goBack,
+    canGoBack,
     sidebarCollapsed,
     setSidebarCollapsed,
     toggleSidebar: () => setSidebarCollapsed((c) => !c),
