@@ -1038,7 +1038,7 @@ export function BloomProvider({ children }) {
         })),
 
       // Habits (with Drink water sync + linked Goal auto-counting)
-      addHabit: (title, color = 'sage', area = 'Life', flowerType = 'daisy') => {
+      addHabit: (title, color = 'sage', area = 'Life', flowerType = 'daisy', progressLabel = 'Done') => {
         const trimmed = title.trim();
         if (!trimmed) return;
         setData((prev) => ({
@@ -1052,12 +1052,32 @@ export function BloomProvider({ children }) {
               area,
               flowerType,
               timed: false,
-              progressLabel: 'Done',
+              progressLabel: progressLabel.trim() || 'Done',
               completedDates: [],
             },
           ],
         }));
       },
+      updateHabit: (id, patch) =>
+        setData((prev) => ({
+          ...prev,
+          habits: prev.habits.map((h) => {
+            if (h.id !== id) return h;
+            const nextTitle =
+              typeof patch.title === 'string' && patch.title.trim()
+                ? patch.title.trim()
+                : h.title;
+            return {
+              ...h,
+              ...patch,
+              title: nextTitle,
+              progressLabel:
+                typeof patch.progressLabel === 'string'
+                  ? patch.progressLabel.trim() || 'Done'
+                  : h.progressLabel,
+            };
+          }),
+        })),
       toggleHabitDate: (id, dateKey = getTodayKey()) =>
         setData((prev) => {
           const targetHabit = prev.habits.find((h) => h.id === id);

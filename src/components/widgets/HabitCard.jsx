@@ -11,6 +11,7 @@ import {
   Languages,
   Laptop,
   Moon,
+  Pencil,
   PenLine,
   Phone,
   Play,
@@ -216,7 +217,7 @@ function HabitBotanicalSvg({ bloomed, variant, petalColor }) {
   );
 }
 
-export default function HabitCard({ habit, onDelete }) {
+export default function HabitCard({ habit, onEdit, onDelete }) {
   const { data, forestStats, toggleHabitDate, useDayOffPass } = useBloom();
   const [showXpFloat, setShowXpFloat] = useState(false);
   const xpTimerRef = useRef(null);
@@ -354,13 +355,13 @@ export default function HabitCard({ habit, onDelete }) {
               <Flame className="w-3 h-3 text-[#F59E0B]" />
               {streak}
             </span>
-          </div>
 
-          {habit.timed && (
-            <span className="w-5 h-5 rounded-full bg-white/[0.08] flex items-center justify-center text-[#9CA3AF]">
-              <Play className="w-2.5 h-2.5 fill-current" />
-            </span>
-          )}
+            {habit.timed && (
+              <span className="w-4 h-4 rounded-full bg-white/[0.08] flex items-center justify-center text-[#9CA3AF]">
+                <Play className="w-2 h-2 fill-current" />
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Bottom Row: Title & Progress + Matching Slender Botanical SVG */}
@@ -394,18 +395,37 @@ export default function HabitCard({ habit, onDelete }) {
         </button>
       )}
 
-      {onDelete && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(habit.id);
-          }}
-          aria-label={`Remove ${habit.title}`}
-          className="absolute top-1.5 right-1.5 z-20 w-5 h-5 rounded-md flex items-center justify-center text-[#9CA3AF] hover:text-[#F87171] hover:bg-black/30 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer"
-        >
-          <X className="w-3 h-3" />
-        </button>
+      {(onEdit || onDelete) && (
+        <div className="absolute top-2 right-2 z-20 flex items-center gap-1">
+          {onEdit && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(habit);
+              }}
+              aria-label={`Edit ${habit.title}`}
+              title={`Edit ${habit.title}`}
+              className="w-6 h-6 rounded-lg flex items-center justify-center text-[#9CA3AF] hover:text-[#F3F4F6] bg-black/15 sm:bg-transparent hover:bg-black/25 opacity-85 sm:opacity-65 sm:group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer"
+            >
+              <Pencil className="w-3 h-3" />
+            </button>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(habit.id);
+              }}
+              aria-label={`Delete ${habit.title}`}
+              title={`Delete ${habit.title}`}
+              className="w-6 h-6 rounded-lg flex items-center justify-center text-[#9CA3AF] hover:text-[#F87171] bg-black/15 sm:bg-transparent hover:bg-black/25 opacity-85 sm:opacity-65 sm:group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
