@@ -34,6 +34,7 @@ export default function Journal() {
   const [content, setContent] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
   const [search, setSearch] = useState('');
+  const [supportIntent, setSupportIntent] = useState('auto'); // 'auto' | 'listen' | 'clarity' | 'step'
 
   const latestTodayEntry = useMemo(
     () => (data.journalEntries || []).find((e) => e.date === today),
@@ -56,6 +57,7 @@ export default function Journal() {
       habitsCompleted,
       totalHabits: (data.habits || []).length,
       gratitudeList: gratitudeSlots,
+      supportIntent,
     });
   }, [
     data.profile?.name,
@@ -70,6 +72,7 @@ export default function Journal() {
     todayMood,
     energy,
     gratitudeSlots,
+    supportIntent,
   ]);
 
   const monthInfo = useMemo(() => {
@@ -322,7 +325,7 @@ export default function Journal() {
 
       {/* Empathetic Offline Companion: Reflection, What Could Have Helped & Gentle Recommendation */}
       <section className="rounded-3xl bg-[#1B1D22] border border-[#2A2D35] p-5 sm:p-6 shadow-bloom space-y-4 text-[#F3F4F6]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-2xl bg-[#E58D9D]/15 border border-[#E58D9D]/25 text-[#E58D9D] flex items-center justify-center shrink-0">
               <HeartHandshake className="w-4.5 h-4.5" />
@@ -332,14 +335,39 @@ export default function Journal() {
                 {companionNote.toneLabel}
               </h2>
               <p className="text-xs text-[#9CA3AF]">
-                A gentle look at your day — here with you, never judging
+                Tailored to what you wrote · 100% private on-device
               </p>
             </div>
           </div>
 
-          <span className="px-3 py-1 rounded-full bg-white/[0.04] border border-[#2A2D35] text-[11px] font-medium text-[#9CA3AF]">
-            Private · 100% on-device
-          </span>
+          <div
+            role="group"
+            aria-label="What kind of support would feel good right now"
+            className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#141518] border border-[#2A2D35] p-1 self-start sm:self-auto"
+          >
+            {[
+              { id: 'auto', label: 'Balanced' },
+              { id: 'listen', label: 'Just listen' },
+              { id: 'clarity', label: 'Gentle clarity' },
+              { id: 'step', label: 'Next step' },
+            ].map((mode) => {
+              const active = supportIntent === mode.id;
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  onClick={() => setSupportIntent(mode.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#4B8BF5] text-white'
+                      : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
+                  }`}
+                >
+                  {mode.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
