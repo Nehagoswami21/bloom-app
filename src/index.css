@@ -190,6 +190,23 @@
 [data-mode="light"] .text-\[\#8FAFFF\] {
   color: #2B57B8 !important;
 }
+[data-mode="light"] .text-\[\#FCE7F3\],
+[data-mode="light"] .text-\[\#FBCFE8\],
+[data-mode="light"] .text-\[\#F2A3B2\] {
+  color: #8A2C46 !important;
+}
+[data-mode="light"] .text-\[\#B7E3C6\]:not(.sleep-night-card *),
+[data-mode="light"] .text-\[\#C8D3CA\] {
+  color: #245C39 !important;
+}
+[data-mode="light"] .text-\[\#C7CCD6\],
+[data-mode="light"] .text-\[\#CBD5E1\]:not(.sleep-night-card *) {
+  color: var(--bloom-text) !important;
+}
+[data-mode="light"] .text-\[\#FCD4BE\],
+[data-mode="light"] .text-\[\#FECACA\] {
+  color: #8C2D2D !important;
+}
 [data-mode="light"] .bg-\[\#2F2A25\],
 [data-mode="light"] .bg-\[\#1E2028\] .text-white {
   color: #FAF8F5 !important;

@@ -3,6 +3,8 @@ import { Check, Plus, Sparkles, Sprout, Trash2, X } from 'lucide-react';
 import { getTodayKey, PASTEL_THEMES, useBloom } from '../context/BloomContext';
 import MeadowBanner from '../components/widgets/MeadowBanner';
 import WorkPulseWidget from '../components/widgets/WorkPulseWidget';
+import WeeklyInsightCard from '../components/widgets/WeeklyInsightCard';
+import HealthLogWidget from '../components/widgets/HealthLogWidget';
 import HabitCard from '../components/widgets/HabitCard';
 import WaterTracker from '../components/widgets/WaterTracker';
 import MoodCheckIn from '../components/widgets/MoodCheckIn';
@@ -357,6 +359,9 @@ export default function Today() {
       {/* Compact Work Pulse Bar (only shown for Working Professional accounts) */}
       <WorkPulseWidget />
 
+      {/* Compact Weekly Check-Up & Suggestion Banner */}
+      <WeeklyInsightCard compact />
+
       {/* ROW 2 — Habits (8 cols) + Drink Water & Mood Check-In (4 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <FocusCard
@@ -537,6 +542,11 @@ export default function Today() {
           </FocusCard>
         </div>
       </div>
+
+      {/* Body & Health Quick-Tap Symptom Tracker (full-width so zero bento gaps) */}
+      <FocusCard id="health" activeId={activeId} onHover={setHoveredId} onFocusCard={setFocusedId}>
+        <HealthLogWidget />
+      </FocusCard>
 
       {/* ROW 3 — Top 3 today (4 cols) + Today's schedule (8 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">

@@ -7,6 +7,7 @@ import {
   shiftDateKey,
   useBloom,
 } from '../context/BloomContext';
+import WeeklyInsightCard from '../components/widgets/WeeklyInsightCard';
 
 const RESET_RITUALS = [
   { key: 'tidySpace', label: 'Clear desk & refresh living space' },
@@ -80,6 +81,9 @@ export default function SundayReset() {
           <span>Auto-saved as you reflect</span>
         </span>
       </header>
+
+      {/* Weekly Overall Check-Up & Suggestions (Sleep + Mood + Water + Habits + Health) */}
+      <WeeklyInsightCard />
 
       {/* Weekly Progress Ring + Habit Breakdown Bars */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">

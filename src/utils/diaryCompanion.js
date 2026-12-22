@@ -305,6 +305,7 @@ export function analyzeDiaryDay({
   habitsCompleted = 0,
   totalHabits = 0,
   gratitudeList = [],
+  healthLog = null,
   supportIntent = 'auto', // 'auto' | 'listen' | 'clarity' | 'step'
   accountType = 'personal', // 'personal' | 'work'
 }) {
@@ -312,6 +313,10 @@ export function analyzeDiaryDay({
   const namePrefix = firstName ? `${firstName}, ` : '';
   const combinedText = `${title} ${content}`.trim();
   const themes = detectSituations(combinedText);
+  const loggedSymptoms = Array.isArray(healthLog?.symptoms) ? healthLog.symptoms : [];
+  if (loggedSymptoms.length > 0) {
+    themes.add('bodyUnwell');
+  }
   const hasWriting = combinedText.length >= 8;
   const filledGratitude = gratitudeList.filter((g) => g && g.trim()).length;
   const echo = extractShortEcho(title, content, gratitudeList);
@@ -347,7 +352,23 @@ export function analyzeDiaryDay({
   } else if (themes.has('comparison')) {
     whatStoodOut = `Measuring yourself against everyone else’s highlight reel can make your own quiet progress feel invisible. You are carrying your own real weight, on a path nobody else has to walk.`;
   } else if (themes.has('bodyUnwell')) {
-    whatStoodOut = `Trying to get through a whole day while your body hurts or feels unwell takes twice the strength. You didn’t fall short today—you were dealing with physical discomfort.`;
+    const symptomLabelMap = {
+      fever: 'fever',
+      cold: 'cold / cough',
+      dizzy: 'dizziness',
+      headache: 'headache',
+      stomach: 'stomach discomfort',
+      cramps: 'cramps',
+      fatigue: 'fatigue',
+      bodyPain: 'body pain',
+    };
+    const symptomSummary = loggedSymptoms
+      .map((id) => symptomLabelMap[id] || id)
+      .join(', ');
+    const tempSuffix = healthLog?.temperature?.trim() ? ` (${healthLog.temperature.trim()})` : '';
+    whatStoodOut = symptomSummary
+      ? `Trying to move through today with ${symptomSummary}${tempSuffix} takes real strength. You didn’t fall short today — your body was actively asking for rest.`
+      : `Trying to get through a whole day while your body hurts or feels unwell takes twice the strength. You didn’t fall short today—you were dealing with physical discomfort.`;
   } else if (themes.has('anger')) {
     whatStoodOut = `It sounds like you’re genuinely frustrated or fed up right now—and honestly, you don’t have to pretend to feel calm before you’re ready. Feeling angry often just means a boundary or care of yours got stepped on.`;
   } else if (themes.has('numbStuck')) {

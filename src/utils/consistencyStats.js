@@ -48,6 +48,13 @@ export function buildDailyActivityMap(data) {
     }
   }
 
+  // Sick/symptom days count gently so resting protects momentum instead of breaking streaks
+  for (const [d, hLog] of Object.entries(data.healthByDate || {})) {
+    if (hLog && Array.isArray(hLog.symptoms) && hLog.symptoms.length > 0) {
+      bump(d, 1);
+    }
+  }
+
   for (const [d, items] of Object.entries(data.topThreeByDate || {})) {
     const done = (items || []).filter((item) => item.completed).length;
     if (done > 0) bump(d, done);
@@ -66,6 +73,7 @@ export function buildDailyActivityMap(data) {
 
 export function getWindowConsistency(data, countsByDate, todayKey, windowDays = 7) {
   let activeDays = 0;
+  let restDays = 0;
   let totalCheckIns = 0;
   let habitHits = 0;
 
@@ -74,7 +82,9 @@ export function getWindowConsistency(data, countsByDate, todayKey, windowDays = 
     const d = shiftDateKey(todayKey, -i);
     windowSet.add(d);
     const c = countsByDate[d] || 0;
-    if (c > 0) activeDays += 1;
+    const isRest = Array.isArray(data.healthByDate?.[d]?.symptoms) && data.healthByDate[d].symptoms.length > 0;
+    if (isRest) restDays += 1;
+    if (c > 0 || isRest) activeDays += 1;
     totalCheckIns += c;
   }
 
@@ -123,6 +133,7 @@ export function getWindowConsistency(data, countsByDate, todayKey, windowDays = 
   return {
     windowDays,
     activeDays,
+    restDays,
     totalCheckIns,
     pct,
     stage,

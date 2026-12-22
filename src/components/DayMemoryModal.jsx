@@ -8,6 +8,7 @@ import {
   Droplets,
   Flame,
   HeartHandshake,
+  HeartPulse,
   Moon,
   Sparkles,
   Wallet,
@@ -17,6 +18,7 @@ import {
   getTodayKey,
   PASTEL_THEMES,
   shiftDateKey,
+  SYMPTOM_OPTIONS,
   useBloom,
 } from '../context/BloomContext';
 import { analyzeDiaryDay } from '../utils/diaryCompanion';
@@ -77,6 +79,12 @@ export default function DayMemoryModal() {
 
   const moodInfo = data.moodByDate?.[dateKey] || null;
   const sleepHours = data.sleepByDate?.[dateKey];
+  const healthLog = data.healthByDate?.[dateKey] || null;
+  const loggedSymptoms = Array.isArray(healthLog?.symptoms) ? healthLog.symptoms : [];
+  const hasHealthLog =
+    loggedSymptoms.length > 0 ||
+    Boolean(healthLog?.temperature?.trim()) ||
+    Boolean(healthLog?.notes?.trim());
   const waterGlasses = data.waterByDate?.[dateKey] ?? 0;
   const waterGoal = data.profile?.dailyWaterGoal || 8;
   const gratitude = (data.gratitudeByDate?.[dateKey] || []).filter((g) => g && g.trim());
@@ -97,6 +105,7 @@ export default function DayMemoryModal() {
   const hasAnyRecord =
     Boolean(moodInfo) ||
     typeof sleepHours === 'number' ||
+    hasHealthLog ||
     waterGlasses > 0 ||
     gratitude.length > 0 ||
     topThree.length > 0 ||
@@ -119,6 +128,7 @@ export default function DayMemoryModal() {
     habitsCompleted: completedHabits.length,
     totalHabits: (data.habits || []).length,
     gratitudeList: gratitude,
+    healthLog,
   });
 
   return (
@@ -255,6 +265,49 @@ export default function DayMemoryModal() {
                 </p>
               </div>
             </div>
+
+            {/* Row 1.5: Body & Health Log (if recorded) */}
+            {hasHealthLog && (
+              <div className="rounded-2xl bg-[#E58D9D]/10 border border-[#E58D9D]/30 p-4 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#F2A3B2] flex items-center gap-1.5">
+                    <HeartPulse className="w-3.5 h-3.5" />
+                    <span>Body &amp; Health</span>
+                  </h3>
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+                    {healthLog?.severity && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#141518]/70 border border-[#E58D9D]/30 text-[#FCE7F3] capitalize">
+                        {healthLog.severity}
+                      </span>
+                    )}
+                    {healthLog?.temperature?.trim() && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#141518]/70 border border-[#E58D9D]/30 text-[#FDE68A]">
+                        {healthLog.temperature.trim()}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {loggedSymptoms.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {loggedSymptoms.map((id) => {
+                      const opt = SYMPTOM_OPTIONS.find((s) => s.id === id);
+                      return (
+                        <span
+                          key={id}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[#141518]/80 border border-[#E58D9D]/35 text-[#FCE7F3]"
+                        >
+                          <span>{opt?.emoji || '🩹'}</span>
+                          <span>{opt?.label || id}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+                {healthLog?.notes?.trim() && (
+                  <p className="text-xs text-[#E5E7EB] leading-relaxed">{healthLog.notes.trim()}</p>
+                )}
+              </div>
+            )}
 
             {/* Row 2: Habits & Seedlings completed */}
             <div className="rounded-2xl bg-[#141518] border border-[#2A2D35] p-4 space-y-2.5">

@@ -395,6 +395,28 @@ export function isWaterHabit(habit) {
   return habit?.id === 'hab_water' || habit?.title?.trim().toLowerCase() === 'drink water';
 }
 
+export function isSleepHabit(habit) {
+  const title = (habit?.title || '').trim().toLowerCase();
+  return (
+    habit?.id === 'hab_sleep' ||
+    title === 'sleep' ||
+    title.includes('sleep') ||
+    title.includes('7h') ||
+    title.includes('8h')
+  );
+}
+
+export const SYMPTOM_OPTIONS = [
+  { id: 'fever', label: 'Fever', emoji: '🤒' },
+  { id: 'cold', label: 'Cold / Cough', emoji: '🤧' },
+  { id: 'dizzy', label: 'Dizzy', emoji: '😵‍💫' },
+  { id: 'headache', label: 'Headache', emoji: '🤕' },
+  { id: 'stomach', label: 'Stomach', emoji: '🤢' },
+  { id: 'cramps', label: 'Cramps', emoji: '🩹' },
+  { id: 'fatigue', label: 'Fatigue', emoji: '🥱' },
+  { id: 'bodyPain', label: 'Body Pain', emoji: '💪' },
+];
+
 function createId(prefix = 'id') {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
     return `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
@@ -627,6 +649,7 @@ function buildSeedState() {
       [yesterday]: 8,
       [today]: 8,
     },
+    healthByDate: {},
     gratitudeByDate: {
       [today]: [
         'Quiet morning light through the window',
@@ -1045,6 +1068,7 @@ function buildEmptyState() {
     herbarium: [],
     moodByDate: {},
     sleepByDate: {},
+    healthByDate: {},
     gratitudeByDate: {},
     waterByDate: {},
     timeBlocks: [],
@@ -1083,6 +1107,10 @@ function sanitizeUserState(parsed) {
     topThreeByDate,
     seedlings: Array.isArray(parsed.seedlings) ? parsed.seedlings : [],
     herbarium: Array.isArray(parsed.herbarium) ? parsed.herbarium : [],
+    healthByDate:
+      parsed.healthByDate && typeof parsed.healthByDate === 'object' && !Array.isArray(parsed.healthByDate)
+        ? parsed.healthByDate
+        : {},
     profile: {
       ...empty.profile,
       ...(parsed.profile || {}),
@@ -1840,17 +1868,119 @@ export function BloomProvider({ children }) {
           },
         })),
 
-      // Sleep tracker
+      // Sleep tracker (synced with any Sleep habit when >= 7h)
       setSleepHours: (dateKey, hours) => {
         const clamped = Math.max(4, Math.min(12, Math.round(hours * 2) / 2));
-        setData((prev) => ({
-          ...prev,
-          sleepByDate: {
-            ...prev.sleepByDate,
-            [dateKey]: clamped,
-          },
-        }));
+        setData((prev) => {
+          const metSleepGoal = clamped >= 7;
+          const nextHabits = prev.habits.map((h) => {
+            if (!isSleepHabit(h)) return h;
+            const hasDate = h.completedDates.includes(dateKey);
+            if (metSleepGoal && !hasDate) {
+              return { ...h, completedDates: [...h.completedDates, dateKey] };
+            }
+            if (!metSleepGoal && hasDate) {
+              return { ...h, completedDates: h.completedDates.filter((d) => d !== dateKey) };
+            }
+            return h;
+          });
+          return {
+            ...prev,
+            sleepByDate: {
+              ...prev.sleepByDate,
+              [dateKey]: clamped,
+            },
+            habits: nextHabits,
+          };
+        });
       },
+      clearSleepHours: (dateKey) =>
+        setData((prev) => {
+          const nextSleep = { ...(prev.sleepByDate || {}) };
+          delete nextSleep[dateKey];
+          const nextHabits = prev.habits.map((h) => {
+            if (!isSleepHabit(h)) return h;
+            return {
+              ...h,
+              completedDates: h.completedDates.filter((d) => d !== dateKey),
+            };
+          });
+          return {
+            ...prev,
+            sleepByDate: nextSleep,
+            habits: nextHabits,
+          };
+        }),
+
+      // Structured Health & Symptom Log (healthByDate)
+      setHealthLog: (dateKey, patch = {}) =>
+        setData((prev) => {
+          const existing = prev.healthByDate?.[dateKey] || {
+            symptoms: [],
+            severity: 'mild',
+            temperature: '',
+            notes: '',
+          };
+          const nextEntry = {
+            ...existing,
+            ...patch,
+            symptoms: Array.isArray(patch.symptoms) ? patch.symptoms : existing.symptoms || [],
+            severity: patch.severity || existing.severity || 'mild',
+            temperature:
+              typeof patch.temperature === 'string'
+                ? patch.temperature
+                : existing.temperature || '',
+            notes: typeof patch.notes === 'string' ? patch.notes : existing.notes || '',
+            updatedAt: dateKey,
+          };
+          const isEmpty =
+            nextEntry.symptoms.length === 0 &&
+            !nextEntry.temperature.trim() &&
+            !nextEntry.notes.trim();
+          const nextMap = { ...(prev.healthByDate || {}) };
+          if (isEmpty) {
+            delete nextMap[dateKey];
+          } else {
+            nextMap[dateKey] = nextEntry;
+          }
+          return { ...prev, healthByDate: nextMap };
+        }),
+      toggleSymptom: (dateKey, symptomId) =>
+        setData((prev) => {
+          const existing = prev.healthByDate?.[dateKey] || {
+            symptoms: [],
+            severity: 'mild',
+            temperature: '',
+            notes: '',
+          };
+          const currentList = Array.isArray(existing.symptoms) ? existing.symptoms : [];
+          const hasSymptom = currentList.includes(symptomId);
+          const nextSymptoms = hasSymptom
+            ? currentList.filter((s) => s !== symptomId)
+            : [...currentList, symptomId];
+          const nextMap = { ...(prev.healthByDate || {}) };
+          if (
+            nextSymptoms.length === 0 &&
+            !(existing.temperature || '').trim() &&
+            !(existing.notes || '').trim()
+          ) {
+            delete nextMap[dateKey];
+          } else {
+            nextMap[dateKey] = {
+              ...existing,
+              symptoms: nextSymptoms,
+              severity: existing.severity || 'mild',
+              updatedAt: dateKey,
+            };
+          }
+          return { ...prev, healthByDate: nextMap };
+        }),
+      clearHealthLog: (dateKey) =>
+        setData((prev) => {
+          const nextMap = { ...(prev.healthByDate || {}) };
+          delete nextMap[dateKey];
+          return { ...prev, healthByDate: nextMap };
+        }),
 
       // Gratitude
       addGratitudeItem: (dateKey, text) => {

@@ -57,6 +57,7 @@ export default function Journal() {
       habitsCompleted,
       totalHabits: (data.habits || []).length,
       gratitudeList: gratitudeSlots,
+      healthLog: data.healthByDate?.[today] || null,
       supportIntent,
       accountType: data.profile?.accountType || 'personal',
     });
@@ -67,6 +68,7 @@ export default function Journal() {
     data.habits,
     data.sleepByDate,
     data.waterByDate,
+    data.healthByDate,
     today,
     title,
     content,

@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatDateKey, getTodayKey, shiftDateKey, useBloom } from '../../context/BloomContext';
 import { buildDailyActivityMap, getWindowConsistency } from '../../utils/consistencyStats';
 
+const isHealthRestDay = (healthByDate, dateKey) =>
+  Array.isArray(healthByDate?.[dateKey]?.symptoms) && healthByDate[dateKey].symptoms.length > 0;
+
 const WEEKS = 37;
 const DAYS_PER_WEEK = 7;
 
@@ -40,9 +43,10 @@ export default function ConsistencyHeatmapWidget() {
         count,
         pct,
         isToday: dateKey === today,
+        isRestDay: isHealthRestDay(data.healthByDate, dateKey),
       };
     });
-  }, [countsByDate, data.habits?.length, today]);
+  }, [countsByDate, data.habits?.length, data.healthByDate, today]);
 
   // Monthly calendar grid (current calendar month)
   const monthCalendar = useMemo(() => {
@@ -62,10 +66,11 @@ export default function ConsistencyHeatmapWidget() {
         count: countsByDate[key] || 0,
         isToday: key === today,
         isFuture: key > today,
+        isRestDay: isHealthRestDay(data.healthByDate, key),
       });
     }
     return { monthLabel, cells };
-  }, [countsByDate, today]);
+  }, [countsByDate, data.healthByDate, today]);
 
   // 37-week heatmap columns
   const { columns, totalYearActions } = useMemo(() => {
@@ -162,7 +167,7 @@ export default function ConsistencyHeatmapWidget() {
               key={day.dateKey}
               type="button"
               onClick={() => openDayMemory(day.dateKey)}
-              title={`${day.dateKey}: ${day.count} check-ins (tap to revisit)`}
+              title={`${day.dateKey}: ${day.count} check-ins${day.isRestDay ? ' · Rest day' : ''} (tap to revisit)`}
               className="flex flex-col items-center gap-1.5 cursor-pointer group"
             >
               <div className="w-full h-24 rounded-xl bg-[#141518] border border-[#262932] group-hover:border-[#4B8BF5]/50 p-1 flex items-end overflow-hidden transition-colors">
@@ -170,6 +175,8 @@ export default function ConsistencyHeatmapWidget() {
                   className={`w-full rounded-lg transition-all duration-500 ${
                     day.count === 0
                       ? 'bg-[#252934]'
+                      : day.isRestDay
+                      ? 'bg-gradient-to-t from-[#C77D8E] to-[#F2B1C0]'
                       : day.isToday
                       ? 'bg-gradient-to-t from-[#4B8BF5] to-[#8FAFFF]'
                       : 'bg-[#5A7BE0]'
@@ -219,16 +226,21 @@ export default function ConsistencyHeatmapWidget() {
                   type="button"
                   disabled={cell.isFuture}
                   onClick={() => !cell.isFuture && openDayMemory(cell.key)}
-                  title={`${cell.key}: ${cell.count} check-ins${cell.isFuture ? '' : ' (tap to view)'}`}
-                  className={`h-7 rounded-lg flex items-center justify-center text-[11px] font-semibold transition-all ${
+                  title={`${cell.key}: ${cell.count} check-ins${cell.isRestDay ? ' · Rest day' : ''}${cell.isFuture ? '' : ' (tap to view)'}`}
+                  className={`relative h-7 rounded-lg flex items-center justify-center text-[11px] font-semibold transition-all ${
                     cell.isFuture
                       ? 'bg-[#141518]/50 text-[#6B7280]/50 cursor-default'
-                      : `cursor-pointer hover:scale-105 ${getCellColor(cell.count)} ${
-                          cell.count > 0
+                      : `cursor-pointer hover:scale-105 ${
+                          cell.isRestDay
+                            ? 'bg-[#C77D8E]/45 text-[#FCE7F3]'
+                            : getCellColor(cell.count)
+                        } ${
+                          !cell.isRestDay &&
+                          (cell.count > 0
                             ? cell.count / maxDailyScale >= 0.8
                               ? 'text-[#0F172A]'
                               : 'text-white'
-                            : 'text-[#9CA3AF]'
+                            : 'text-[#9CA3AF]')
                         }`
                   } ${cell.isToday ? 'ring-1.5 ring-[#93C5FD]' : ''}`}
                 >
@@ -248,15 +260,16 @@ export default function ConsistencyHeatmapWidget() {
               <div key={wIdx} className="flex flex-col gap-[3.5px]">
                 {week.map((cell) => {
                   const isToday = cell.dateKey === today;
+                  const isRest = isHealthRestDay(data.healthByDate, cell.dateKey);
                   return (
                     <button
                       key={cell.dateKey}
                       type="button"
                       onClick={() => openDayMemory(cell.dateKey)}
-                      title={`${cell.dateKey}${isToday ? ' (Today)' : ''}: ${cell.count} check-ins`}
-                      className={`w-[11px] h-[11px] sm:w-[12.5px] sm:h-[12.5px] rounded-[3px] transition-colors cursor-pointer ${getCellColor(
-                        cell.count
-                      )} ${isToday ? 'ring-1.5 ring-[#93C5FD] ring-offset-1 ring-offset-[#1B1D22]' : ''}`}
+                      title={`${cell.dateKey}${isToday ? ' (Today)' : ''}${isRest ? ' · Rest day' : ''}: ${cell.count} check-ins`}
+                      className={`w-[11px] h-[11px] sm:w-[12.5px] sm:h-[12.5px] rounded-[3px] transition-colors cursor-pointer ${
+                        isRest ? 'bg-[#D98BA0]' : getCellColor(cell.count)
+                      } ${isToday ? 'ring-1.5 ring-[#93C5FD] ring-offset-1 ring-offset-[#1B1D22]' : ''}`}
                     />
                   );
                 })}
