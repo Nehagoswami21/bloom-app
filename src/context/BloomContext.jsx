@@ -957,6 +957,8 @@ export function BloomProvider({ children }) {
     root.style.setProperty('--bloom-muted', theme.muted);
     root.style.setProperty('--bloom-accent', accent);
     root.classList.toggle('bloom-dark', Boolean(theme.isDark));
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', theme.bg);
   }, [data.profile?.roomTheme, data.profile?.accentColor]);
 
   const actions = useMemo(
