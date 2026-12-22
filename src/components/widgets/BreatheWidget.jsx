@@ -19,19 +19,18 @@ export default function BreatheWidget() {
   useEffect(() => {
     if (!running) return undefined;
     const timer = setInterval(() => {
-      setElapsed((prev) => {
-        const next = prev + 1;
-        if (next >= totalSeconds) {
-          setRunning(false);
-          setCompletedNow(true);
-          completeBreathingSession(minutes);
-          return totalSeconds;
-        }
-        return next;
-      });
+      setElapsed((prev) => Math.min(totalSeconds, prev + 1));
     }, 1000);
     return () => clearInterval(timer);
-  }, [running, totalSeconds, minutes, completeBreathingSession]);
+  }, [running, totalSeconds]);
+
+  useEffect(() => {
+    if (running && elapsed >= totalSeconds) {
+      setRunning(false);
+      setCompletedNow(true);
+      completeBreathingSession(minutes);
+    }
+  }, [running, elapsed, totalSeconds, minutes, completeBreathingSession]);
 
   const secondsLeft = Math.max(0, totalSeconds - elapsed);
   const cyclePos = elapsed % CYCLE_SECONDS;

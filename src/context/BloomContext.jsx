@@ -869,9 +869,29 @@ const BloomContext = createContext(null);
 
 export function BloomProvider({ children }) {
   const [data, setData] = useState(loadInitialState);
+  const [currentDayKey, setCurrentDayKey] = useState(getTodayKey);
   const [navStack, setNavStack] = useState(['today']);
   const navStackRef = useRef(navStack);
   navStackRef.current = navStack;
+
+  // Automatically roll over across midnight or when resuming on Android after sleeping overnight
+  useEffect(() => {
+    const syncDay = () => {
+      const next = getTodayKey();
+      setCurrentDayKey((prev) => (prev === next ? prev : next));
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') syncDay();
+    };
+    const interval = setInterval(syncDay, 60000);
+    window.addEventListener('focus', syncDay);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', syncDay);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
   const activeTab = navStack[navStack.length - 1] || 'today';
   const canGoBack = navStack.length > 1;
@@ -1752,7 +1772,7 @@ export function BloomProvider({ children }) {
       (sum, habit) => sum + (habit.completedDates?.length || 0),
       0
     );
-    const today = getTodayKey();
+    const today = currentDayKey;
     const todayCompleted = data.habits.filter((h) => h.completedDates.includes(today)).length;
     const usedMap = data.usedDayOffDatesByHabit || {};
     const bestStreak = data.habits.reduce(
@@ -1812,10 +1832,11 @@ export function BloomProvider({ children }) {
       lifePct,
       overallBalance,
     };
-  }, [data.habits, data.usedDayOffDatesByHabit, data.bonusXpByDate]);
+  }, [data.habits, data.usedDayOffDatesByHabit, data.bonusXpByDate, currentDayKey]);
 
   const value = {
     data,
+    todayKey: currentDayKey,
     forestStats,
     activeTab,
     setActiveTab,

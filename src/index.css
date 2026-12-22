@@ -274,23 +274,63 @@
   }
 }
 
-/* Dark theme harmonization for secondary pages (Calendar, Journal, Money, Notes, Settings) */
-.bloom-dark .bg-white {
+/* Dark theme harmonization for secondary pages (Calendar, Journal, Money, Notes, SundayReset, Settings) */
+.bloom-dark .bg-white,
+.bloom-dark .bg-white\/90,
+.bloom-dark .bg-white\/85,
+.bloom-dark .bg-white\/80,
+.bloom-dark .bg-white\/75 {
   background-color: var(--bloom-surface) !important;
   color: var(--bloom-text);
 }
 
 .bloom-dark .bg-\[\#FAF8F5\],
-.bloom-dark .bg-\[\#FCFBF8\] {
-  background-color: #16181D !important;
+.bloom-dark .bg-\[\#FCFBF8\],
+.bloom-dark .bg-\[\#F3EFE8\] {
+  background-color: var(--bloom-surface-alt) !important;
   color: var(--bloom-text);
+}
+
+/* Harmonize pastel cards in Notes & SundayReset for dark mode */
+.bloom-dark .bg-\[\#EEF3EC\] {
+  background-color: #1A261E !important;
+  border-color: #2D4034 !important;
+}
+
+.bloom-dark .bg-\[\#F9EFEA\],
+.bloom-dark .bg-\[\#F9ECEA\] {
+  background-color: #271E22 !important;
+  border-color: #3B2D33 !important;
+}
+
+.bloom-dark .bg-\[\#F3EFF8\],
+.bloom-dark .bg-\[\#F1ECF8\] {
+  background-color: #211D2C !important;
+  border-color: #342E45 !important;
+}
+
+.bloom-dark .bg-\[\#FDF5DE\],
+.bloom-dark .bg-\[\#FDF6E3\] {
+  background-color: #272219 !important;
+  border-color: #3D3526 !important;
+}
+
+.bloom-dark .bg-\[\#EAF2FA\] {
+  background-color: #1A222D !important;
+  border-color: #2B3748 !important;
 }
 
 .bloom-dark .border-\[\#EDE6DB\],
 .bloom-dark .border-\[\#EAE2D6\],
 .bloom-dark .border-\[\#E6DFD3\],
 .bloom-dark .border-\[\#E8E0D4\],
-.bloom-dark .border-\[\#F1EBE1\] {
+.bloom-dark .border-\[\#F1EBE1\],
+.bloom-dark .border-\[\#ECD6CC\],
+.bloom-dark .border-\[\#E5DDF2\],
+.bloom-dark .border-\[\#E4DCF0\],
+.bloom-dark .border-\[\#DCE6D8\],
+.bloom-dark .border-\[\#EEDBD2\],
+.bloom-dark .border-\[\#F2E4C2\] {
   border-color: var(--bloom-border) !important;
 }
 
@@ -307,7 +347,15 @@
 .bloom-dark .text-\[\#7B7063\],
 .bloom-dark .text-\[\#85796B\],
 .bloom-dark .text-\[\#6E6357\],
-.bloom-dark .text-\[\#8B7F71\] {
+.bloom-dark .text-\[\#8B7F71\],
+.bloom-dark .text-\[\#5A6E5E\],
+.bloom-dark .text-\[\#826357\],
+.bloom-dark .text-\[\#6B5B85\],
+.bloom-dark .text-\[\#6B5423\],
+.bloom-dark .text-\[\#7D7265\],
+.bloom-dark .text-\[\#7E7366\],
+.bloom-dark .text-\[\#8C8072\],
+.bloom-dark .text-\[\#8B7DA3\] {
   color: var(--bloom-muted) !important;
 }
 
