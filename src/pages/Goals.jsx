@@ -191,14 +191,14 @@ export default function Goals() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Goal title (e.g., 100 mindful mornings)"
-                  className="min-h-[44px] px-3.5 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-white focus:outline-none focus:border-[#4B8BF5]"
+                  className="min-h-[44px] px-3.5 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-[#F3F4F6] focus:outline-none focus:border-[#4B8BF5]"
                 />
                 <input
                   type="text"
                   value={subtitle}
                   onChange={(e) => setSubtitle(e.target.value)}
                   placeholder="Short intention subtitle..."
-                  className="min-h-[44px] px-3.5 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-white focus:outline-none focus:border-[#4B8BF5]"
+                  className="min-h-[44px] px-3.5 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-[#F3F4F6] focus:outline-none focus:border-[#4B8BF5]"
                 />
               </div>
 
@@ -206,7 +206,7 @@ export default function Goals() {
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="min-h-[42px] px-3 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-white"
+                  className="min-h-[42px] px-3 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-[#F3F4F6]"
                 >
                   {['Mind', 'Body', 'Learning', 'Home', 'Life'].map((cat) => (
                     <option key={cat} value={cat}>
@@ -219,7 +219,7 @@ export default function Goals() {
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
                   placeholder="Due (e.g., Dec 31)"
-                  className="min-h-[42px] px-3 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-white"
+                  className="min-h-[42px] px-3 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-[#F3F4F6]"
                 />
                 <input
                   type="number"
@@ -227,14 +227,14 @@ export default function Goals() {
                   value={targetCount}
                   onChange={(e) => setTargetCount(e.target.value)}
                   placeholder="Target count"
-                  className="min-h-[42px] px-3 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-white"
+                  className="min-h-[42px] px-3 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-[#F3F4F6]"
                 />
                 <input
                   type="text"
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
                   placeholder="Unit (sessions)"
-                  className="min-h-[42px] px-3 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-white"
+                  className="min-h-[42px] px-3 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-[#F3F4F6]"
                 />
               </div>
 
@@ -243,7 +243,7 @@ export default function Goals() {
                 value={milestonesText}
                 onChange={(e) => setMilestonesText(e.target.value)}
                 placeholder="Optional milestones (one per line)..."
-                className="w-full p-3 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-white focus:outline-none"
+                className="w-full p-3 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-[#F3F4F6] focus:outline-none"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -434,7 +434,7 @@ export default function Goals() {
                             }))
                           }
                           placeholder="Add milestone..."
-                          className="flex-1 min-h-[36px] px-3 rounded-xl bg-[#141518] border border-[#262932] text-xs text-white placeholder:text-[#6B7280] focus:outline-none"
+                          className="flex-1 min-h-[36px] px-3 rounded-xl bg-[#141518] border border-[#262932] text-xs text-[#F3F4F6] placeholder:text-[#6B7280] focus:outline-none"
                         />
                         <button
                           type="submit"

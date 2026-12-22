@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { BookOpen, Search, Sparkles, Trash2 } from 'lucide-react';
+import { BookOpen, Feather, HeartHandshake, Search, Sparkles, Sun, Trash2 } from 'lucide-react';
 import { formatDateKey, getTodayKey, useBloom } from '../context/BloomContext';
+import { analyzeDiaryDay } from '../utils/diaryCompanion';
 
 const MOOD_FACES = [
   { id: 'Rough', emoji: '😣', label: 'Rough', dotColor: '#E58D89' },
@@ -31,6 +32,43 @@ export default function Journal() {
   const [content, setContent] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
   const [search, setSearch] = useState('');
+
+  const latestTodayEntry = useMemo(
+    () => (data.journalEntries || []).find((e) => e.date === today),
+    [data.journalEntries, today]
+  );
+
+  const companionNote = useMemo(() => {
+    const habitsCompleted = (data.habits || []).filter((h) =>
+      (h.completedDates || []).includes(today)
+    ).length;
+    return analyzeDiaryDay({
+      name: data.profile?.name,
+      title: title.trim() ? title : latestTodayEntry?.title || '',
+      content: content.trim() ? content : latestTodayEntry?.content || '',
+      mood: todayMood,
+      energy,
+      sleepHours: data.sleepByDate?.[today],
+      waterGlasses: data.waterByDate?.[today] || 0,
+      targetWater: data.profile?.dailyWaterGoal || 8,
+      habitsCompleted,
+      totalHabits: (data.habits || []).length,
+      gratitudeList: gratitudeSlots,
+    });
+  }, [
+    data.profile?.name,
+    data.profile?.dailyWaterGoal,
+    data.habits,
+    data.sleepByDate,
+    data.waterByDate,
+    today,
+    title,
+    content,
+    latestTodayEntry,
+    todayMood,
+    energy,
+    gratitudeSlots,
+  ]);
 
   const monthInfo = useMemo(() => {
     const now = new Date();
@@ -263,6 +301,61 @@ export default function Journal() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Empathetic Offline Companion: Reflection, What Could Have Helped & Gentle Recommendation */}
+      <section className="rounded-3xl bg-[#1B1D22] border border-[#2A2D35] p-5 sm:p-6 shadow-bloom space-y-4 text-[#F3F4F6]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-2xl bg-[#E58D9D]/15 border border-[#E58D9D]/25 text-[#E58D9D] flex items-center justify-center shrink-0">
+              <HeartHandshake className="w-4.5 h-4.5" />
+            </span>
+            <div>
+              <h2 className="font-serif text-xl sm:text-2xl font-medium text-[#F9FAFB]">
+                {companionNote.toneLabel}
+              </h2>
+              <p className="text-xs text-[#9CA3AF]">
+                A gentle look at your day — here with you, never judging
+              </p>
+            </div>
+          </div>
+
+          <span className="px-3 py-1 rounded-full bg-white/[0.04] border border-[#2A2D35] text-[11px] font-medium text-[#9CA3AF]">
+            Private · 100% on-device
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <article className="rounded-2xl bg-[#141518] border border-[#2A2D35] p-4 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#9EC4EE]">
+              <Feather className="w-3.5 h-3.5" />
+              <span>What stood out today</span>
+            </div>
+            <p className="text-xs sm:text-[13px] leading-relaxed text-[#D1D5DB]">
+              {companionNote.whatStoodOut}
+            </p>
+          </article>
+
+          <article className="rounded-2xl bg-[#141518] border border-[#2A2D35] p-4 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F4B97B]">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>What could have helped</span>
+            </div>
+            <p className="text-xs sm:text-[13px] leading-relaxed text-[#D1D5DB]">
+              {companionNote.whatCouldHaveHelped}
+            </p>
+          </article>
+
+          <article className="rounded-2xl bg-[#141518] border border-[#2A2D35] p-4 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#7ED493]">
+              <Sun className="w-3.5 h-3.5" />
+              <span>Gentle next step</span>
+            </div>
+            <p className="text-xs sm:text-[13px] leading-relaxed text-[#D1D5DB]">
+              {companionNote.gentleNextStep}
+            </p>
+          </article>
         </div>
       </section>
 

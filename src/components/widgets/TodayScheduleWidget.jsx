@@ -1,215 +1,316 @@
-import { useState } from 'react';
-import { CalendarDays, Plus, Trash2, X } from 'lucide-react';
-import { PASTEL_THEMES, useBloom } from '../../context/BloomContext';
+import { useMemo, useState } from 'react';
+import { Calendar as CalendarIcon, Clock, Plus, Trash2, X } from 'lucide-react';
+import { useBloom } from '../../context/BloomContext';
+
+function formatHour(hr) {
+  const whole = Math.floor(hr);
+  const mins = Math.round((hr - whole) * 60);
+  const suffix = whole >= 12 ? 'PM' : 'AM';
+  const displayHour = whole > 12 ? whole - 12 : whole === 0 ? 12 : whole;
+  return mins > 0
+    ? `${displayHour}:${String(mins).padStart(2, '0')} ${suffix}`
+    : `${displayHour}:00 ${suffix}`;
+}
+
+const ACCENT_BAR = {
+  sage: { bar: '#65B278', bg: 'rgba(101, 178, 120, 0.14)', pillText: '#7AD18F' },
+  blush: { bar: '#E58D9D', bg: 'rgba(229, 141, 157, 0.14)', pillText: '#F4A9B8' },
+  butter: { bar: '#E5B85C', bg: 'rgba(229, 184, 92, 0.14)', pillText: '#F4CF7B' },
+  lavender: { bar: '#8D9AE0', bg: 'rgba(141, 154, 224, 0.16)', pillText: '#B5BFF6' },
+  sky: { bar: '#6CA7E8', bg: 'rgba(108, 167, 232, 0.15)', pillText: '#95C4F8' },
+};
 
 const TIMELINE_START = 6;
 const TIMELINE_END = 22;
 
-function formatShortTime(hourFloat) {
-  const hrs = Math.floor(hourFloat);
-  const mins = Math.round((hourFloat - hrs) * 60);
-  const period = hrs >= 12 ? 'pm' : 'am';
-  const hr12 = hrs % 12 === 0 ? 12 : hrs % 12;
-  return mins === 0 ? `${hr12} ${period}` : `${hr12}:${String(mins).padStart(2, '0')} ${period}`;
-}
-
-export default function TodayScheduleWidget() {
-  const { data, addTimeBlock, deleteTimeBlock, setActiveTab } = useBloom();
-  const [showAdd, setShowAdd] = useState(false);
+export default function TodayScheduleWidget({ onNavigate }) {
+  const { data, addTimeBlock, deleteTimeBlock } = useBloom();
+  const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
-  const [startHour, setStartHour] = useState(11);
+  const [startHour, setStartHour] = useState(10);
   const [durationHours, setDurationHours] = useState(1);
+  const [color, setColor] = useState('sky');
 
   const jsDay = new Date().getDay();
-  const todayDayIdx = jsDay === 0 ? 6 : jsDay - 1;
-  const todayBlocks = (data.timeBlocks || [])
-    .filter((b) => b.dayIndex === todayDayIdx)
-    .sort((a, b) => a.startHour - b.startHour);
+  const mondayIdx = (jsDay + 6) % 7;
 
   const now = new Date();
-  const currentFloat = now.getHours() + now.getMinutes() / 60;
-  const clampedNow = Math.max(TIMELINE_START, Math.min(TIMELINE_END, currentFloat));
+  const currentDecimalHour = now.getHours() + now.getMinutes() / 60;
+  const clampedNow = Math.min(TIMELINE_END, Math.max(TIMELINE_START, currentDecimalHour));
   const nowPct = ((clampedNow - TIMELINE_START) / (TIMELINE_END - TIMELINE_START)) * 100;
+
+  const blocks = useMemo(
+    () =>
+      data.timeBlocks
+        .filter((b) => b.dayIndex === mondayIdx)
+        .sort((a, b) => a.startHour - b.startHour),
+    [data.timeBlocks, mondayIdx]
+  );
+
+  const totalHours = blocks.reduce((sum, b) => sum + (Number(b.durationHours) || 1), 0);
 
   const handleAdd = (e) => {
     e.preventDefault();
     if (!title.trim()) return;
     addTimeBlock({
-      title,
-      dayIndex: todayDayIdx,
-      startHour,
-      durationHours,
-      color: 'sky',
+      title: title.trim(),
+      dayIndex: mondayIdx,
+      startHour: Number(startHour),
+      durationHours: Number(durationHours),
+      color,
     });
     setTitle('');
-    setShowAdd(false);
+    setAdding(false);
   };
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-[#2A2D35] shadow-bloom flex flex-col justify-between min-h-[250px] text-white">
-      {/* Scenic Horizontal Sky Gradient: morning blue-green -> noon -> sunset -> night indigo */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={{
-          background:
-            'linear-gradient(90deg, #2D6E7E 0%, #4E9BB0 26%, #D68A6E 58%, #5D3E78 80%, #191E42 100%)',
-        }}
-      />
-
-      {/* Glowing Sun Arc SVG */}
-      <svg
-        viewBox="0 0 600 180"
-        className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M 20 155 Q 240 10 470 155"
-          fill="none"
-          stroke="#FFE6A8"
-          strokeWidth="1.5"
-          strokeDasharray="4 5"
-        />
-        <circle cx="240" cy="48" r="16" fill="#FFE8A3" opacity="0.7" />
-      </svg>
-
+    <section className="rounded-2xl bg-[#1B1D22] border border-[#2A2D35] p-5 shadow-bloom flex flex-col gap-4 text-[#F3F4F6]">
       {/* Header */}
-      <div className="relative z-10 px-5 pt-4 pb-2 flex items-center justify-between gap-2">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-serif text-xl sm:text-2xl font-medium text-white drop-shadow-xs">
-            Today&apos;s schedule
+          <h2 className="font-serif text-xl sm:text-2xl font-medium text-[#F9FAFB]">
+            Today&rsquo;s schedule
           </h2>
-          <p className="text-xs text-white/80">
-            {todayBlocks.length} blocks · {formatShortTime(currentFloat)} now
+          <p className="text-xs text-[#9CA3AF] mt-0.5 flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 text-[#6C9BF5]" />
+            <span>
+              {blocks.length === 0
+                ? 'Open day ahead'
+                : `${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'} · ${
+                    Number.isInteger(totalHours) ? totalHours : totalHours.toFixed(1)
+                  }h planned`}
+            </span>
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
+          {onNavigate && (
+            <button
+              type="button"
+              onClick={() => onNavigate('calendar')}
+              className="min-h-[34px] px-3 rounded-full bg-white/[0.06] hover:bg-white/12 border border-[#2E323D] text-xs font-medium text-[#E5E7EB] flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <CalendarIcon className="w-3.5 h-3.5" />
+              <span>Week</span>
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => setActiveTab('calendar')}
-            className="px-3 py-1.5 rounded-full bg-black/30 hover:bg-black/45 backdrop-blur-md border border-white/20 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
+            onClick={() => setAdding((v) => !v)}
+            aria-label={adding ? 'Close schedule form' : 'Add schedule block'}
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              adding
+                ? 'bg-white/10 text-[#F3F4F6]'
+                : 'bg-[#4B8BF5] hover:bg-[#3B7BE5] text-white shadow-[0_4px_14px_-4px_rgba(75,139,245,0.65)]'
+            }`}
           >
-            <CalendarDays className="w-3.5 h-3.5" />
-            <span>Open day</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowAdd((v) => !v)}
-            aria-label="Add schedule block"
-            className="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-[#1B1D22] flex items-center justify-center shadow-sm cursor-pointer"
-          >
-            {showAdd ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            {adding ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
           </button>
         </div>
       </div>
 
-      {/* Inline quick-add block form */}
-      {showAdd && (
+      {/* Inline Add Block Composer (theme-safe contrast on every theme) */}
+      {adding && (
         <form
           onSubmit={handleAdd}
-          className="relative z-20 mx-5 mb-2 p-3 rounded-2xl bg-[#141518]/90 backdrop-blur-md border border-white/20 flex flex-wrap items-center gap-2"
+          className="rounded-xl bg-[#141518] border border-[#2A2D35] p-3.5 space-y-2.5"
         >
-          <input
-            type="text"
-            autoFocus
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Block title (e.g., Study)..."
-            className="flex-1 min-w-[140px] min-h-[38px] px-3 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder:text-white/60 focus:outline-none"
-          />
-          <select
-            value={startHour}
-            onChange={(e) => setStartHour(Number(e.target.value))}
-            className="min-h-[38px] px-2.5 rounded-xl bg-[#20232B] border border-white/15 text-xs text-white"
-          >
-            {Array.from({ length: 28 }, (_, i) => 6 + i * 0.5).map((hr) => (
-              <option key={hr} value={hr}>
-                {formatShortTime(hr)}
-              </option>
-            ))}
-          </select>
-          <select
-            value={durationHours}
-            onChange={(e) => setDurationHours(Number(e.target.value))}
-            className="min-h-[38px] px-2.5 rounded-xl bg-[#20232B] border border-white/15 text-xs text-white"
-          >
-            {[0.5, 1, 1.5, 2, 3].map((d) => (
-              <option key={d} value={d}>
-                {d}h
-              </option>
-            ))}
-          </select>
-          <button
-            type="submit"
-            className="min-h-[38px] px-3.5 rounded-xl bg-[#4B8BF5] text-white text-xs font-semibold cursor-pointer"
-          >
-            Add
-          </button>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              autoFocus
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="What are you making time for?"
+              className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#1B1D22] border border-[#2A2D35] text-xs text-[#F3F4F6] focus:outline-none focus:border-[#4B8BF5]"
+            />
+            <div className="flex items-center gap-2">
+              <select
+                value={startHour}
+                onChange={(e) => setStartHour(Number(e.target.value))}
+                aria-label="Start hour"
+                className="flex-1 sm:flex-none min-h-[40px] px-2.5 rounded-xl bg-[#1B1D22] border border-[#2A2D35] text-xs text-[#F3F4F6]"
+              >
+                {Array.from({ length: 16 }, (_, i) => i + 6).map((hr) => (
+                  <option key={hr} value={hr}>
+                    {formatHour(hr)}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={durationHours}
+                onChange={(e) => setDurationHours(Number(e.target.value))}
+                aria-label="Duration"
+                className="min-h-[40px] px-2.5 rounded-xl bg-[#1B1D22] border border-[#2A2D35] text-xs text-[#F3F4F6]"
+              >
+                {[0.5, 1, 1.5, 2, 3].map((d) => (
+                  <option key={d} value={d}>
+                    {d}h
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <div className="flex items-center gap-1.5">
+              {Object.entries(ACCENT_BAR).map(([key, style]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setColor(key)}
+                  aria-label={`Color ${key}`}
+                  style={{ backgroundColor: style.bar }}
+                  className={`w-6 h-6 rounded-full cursor-pointer transition-transform ${
+                    color === key ? 'scale-110 ring-2 ring-[#6C9BF5] ring-offset-1' : 'opacity-65'
+                  }`}
+                />
+              ))}
+            </div>
+            <button
+              type="submit"
+              className="min-h-[36px] px-4 rounded-xl bg-[#4B8BF5] hover:bg-[#3B7BE5] text-white text-xs font-semibold cursor-pointer"
+            >
+              Add block
+            </button>
+          </div>
         </form>
       )}
 
-      {/* Horizontal Timeline with Frosted White Pills & Current Time Line */}
-      <div className="relative z-10 px-5 pb-4 pt-3 flex-1 flex flex-col justify-end">
-        <div className="relative min-h-[124px] rounded-2xl bg-black/15 border border-white/15 p-3 overflow-x-auto">
-          {/* Vertical Current Time Line */}
+      {/* Clean Sky Rhythm Timeline Bar (pure visual time-of-day bar, zero text collisions) */}
+      <div className="rounded-xl overflow-hidden border border-[#2A2D35]">
+        <div
+          className="relative h-8 flex items-center justify-between px-3 text-[10px] font-semibold text-white/90"
+          style={{
+            background:
+              'linear-gradient(90deg, #4B799E 0%, #7EAFC9 32%, #DFAB87 68%, #47507B 100%)',
+          }}
+        >
+          {/* Scheduled block markers on the rhythm bar */}
+          {blocks.map((blk) => {
+            const left = Math.max(
+              0,
+              Math.min(96, ((blk.startHour - TIMELINE_START) / (TIMELINE_END - TIMELINE_START)) * 100)
+            );
+            const width = Math.max(
+              3,
+              Math.min(
+                100 - left,
+                ((blk.durationHours || 1) / (TIMELINE_END - TIMELINE_START)) * 100
+              )
+            );
+            const accent = ACCENT_BAR[blk.color] || ACCENT_BAR.sky;
+            return (
+              <span
+                key={`bar_${blk.id}`}
+                title={`${blk.title} (${formatHour(blk.startHour)})`}
+                style={{ left: `${left}%`, width: `${width}%`, backgroundColor: accent.bar }}
+                className="absolute bottom-0.5 h-1.5 rounded-full opacity-95"
+              />
+            );
+          })}
+
+          {/* Current time indicator */}
           <div
             aria-hidden="true"
             style={{ left: `${nowPct}%` }}
-            className="hidden sm:block absolute top-2 bottom-6 w-[2px] bg-white/85 shadow-[0_0_10px_rgba(255,255,255,0.8)] z-10 pointer-events-none"
+            className="absolute inset-y-0 w-[2px] bg-white shadow-[0_0_8px_rgba(255,255,255,0.9)]"
           >
-            <span className="absolute -top-1 -left-[3.5px] w-2 h-2 rounded-full bg-white" />
+            <span className="absolute top-1 -translate-x-1/2 w-2 h-2 rounded-full bg-white" />
           </div>
 
-          {/* Floating Frosted White Pill Cards */}
-          <div className="relative z-20 flex flex-wrap gap-2.5 items-center">
-            {todayBlocks.length === 0 ? (
-              <p className="text-xs text-white/80 py-4 px-2">
-                No blocks scheduled yet — click + to place a focus or wellness block.
-              </p>
-            ) : (
-              todayBlocks.map((blk) => {
-                const theme = PASTEL_THEMES[blk.color] || PASTEL_THEMES.sky;
-                const endHr = blk.startHour + blk.durationHours;
-                const timeText =
-                  blk.durationHours >= 1.5
-                    ? `Until ${formatShortTime(endHr)}`
-                    : formatShortTime(blk.startHour);
-
-                return (
-                  <div
-                    key={blk.id}
-                    className="group inline-flex items-center gap-2 rounded-full bg-white/92 backdrop-blur-md text-[#1F242D] pl-3 pr-2.5 py-1.5 shadow-md"
-                  >
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${theme.dot}`} />
-                    <span className="text-xs font-semibold">{blk.title}</span>
-                    <span className="text-[11px] font-medium text-[#6B7280]">{timeText}</span>
-                    <button
-                      type="button"
-                      onClick={() => deleteTimeBlock(blk.id)}
-                      aria-label={`Remove ${blk.title}`}
-                      className="w-4 h-4 rounded-full text-[#9CA3AF] hover:text-[#DC2626] flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-
-        {/* Time Axis Labels */}
-        <div className="flex justify-between text-[10px] font-semibold text-white/75 px-1 mt-2">
-          <span>9 am</span>
-          <span>12 pm</span>
-          <span>3 pm</span>
-          <span>6 pm</span>
-          <span>9 pm</span>
+          <span className="relative z-10 drop-shadow-xs">6a</span>
+          <span className="relative z-10 drop-shadow-xs">12p</span>
+          <span className="relative z-10 drop-shadow-xs">6p</span>
+          <span className="relative z-10 drop-shadow-xs">10p</span>
         </div>
       </div>
+
+      {/* Tidy Chronological Agenda List */}
+      {blocks.length === 0 ? (
+        <div className="rounded-xl bg-[#141518] border border-dashed border-[#2A2D35] px-4 py-6 text-center space-y-1.5">
+          <p className="text-sm font-serif text-[#F3F4F6]">Clear sky ahead</p>
+          <p className="text-xs text-[#9CA3AF]">
+            Tap <span className="font-semibold text-[#6C9BF5]">+</span> to set aside a calm block for today.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {blocks.map((blk) => {
+            const accent = ACCENT_BAR[blk.color] || ACCENT_BAR.sky;
+            const endHour = blk.startHour + (Number(blk.durationHours) || 1);
+            const isNow =
+              currentDecimalHour >= blk.startHour && currentDecimalHour < endHour;
+            const isPast = currentDecimalHour >= endHour;
+
+            return (
+              <div
+                key={blk.id}
+                className={`group flex items-center gap-3 rounded-xl px-3.5 py-2.5 border transition-colors ${
+                  isNow
+                    ? 'bg-[#141518] border-[#4B8BF5]/50'
+                    : 'bg-[#141518] border-[#262932]'
+                }`}
+              >
+                {/* Left colored stripe */}
+                <span
+                  aria-hidden="true"
+                  style={{ backgroundColor: accent.bar }}
+                  className="w-1.5 h-9 rounded-full shrink-0"
+                />
+
+                {/* Fixed tidy time slot column */}
+                <div className="w-[74px] shrink-0">
+                  <p className="text-xs font-semibold text-[#F3F4F6] tabular-nums leading-tight">
+                    {formatHour(blk.startHour)}
+                  </p>
+                  <p className="text-[11px] text-[#9CA3AF] tabular-nums leading-tight mt-0.5">
+                    {formatHour(endHour)}
+                  </p>
+                </div>
+
+                {/* Title + tidy status / duration */}
+                <div className="flex-1 min-w-0">
+                  <p
+                    className={`text-sm font-medium truncate ${
+                      isPast ? 'text-[#9CA3AF] line-through decoration-[#6B7280]' : 'text-[#F3F4F6]'
+                    }`}
+                  >
+                    {blk.title}
+                  </p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span
+                      style={{ backgroundColor: accent.bg, color: accent.bar }}
+                      className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold"
+                    >
+                      {blk.durationHours || 1}h
+                    </span>
+                    {isNow && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#65B278]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#65B278] animate-pulse" />
+                        Now
+                      </span>
+                    )}
+                    {isPast && (
+                      <span className="text-[10px] font-medium text-[#6B7280]">Done</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Always tappable delete icon on Android touchscreens */}
+                <button
+                  type="button"
+                  onClick={() => deleteTimeBlock(blk.id)}
+                  aria-label={`Remove ${blk.title}`}
+                  className="w-8 h-8 rounded-lg text-[#9CA3AF] hover:text-red-400 hover:bg-red-500/10 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 flex items-center justify-center shrink-0 transition-opacity cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

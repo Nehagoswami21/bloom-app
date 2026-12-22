@@ -516,7 +516,7 @@ export default function Calendar() {
                           type="button"
                           onClick={() => deleteTimeBlock(blk.id)}
                           aria-label={`Delete ${blk.title}`}
-                          className="w-5 h-5 rounded-md bg-black/30 text-white/75 hover:text-red-300 opacity-0 group-hover:opacity-100 focus:opacity-100 flex items-center justify-center shrink-0 transition-opacity cursor-pointer"
+                          className="w-5 h-5 rounded-md bg-black/30 text-white/75 hover:text-red-300 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 flex items-center justify-center shrink-0 transition-opacity cursor-pointer"
                         >
                           <Trash2 className="w-3 h-3" />
                         </button>

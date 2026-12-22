@@ -1,14 +1,33 @@
 import { useState } from 'react';
-import { Check, Pencil, Plus, Sunrise } from 'lucide-react';
-import { useBloom } from '../../context/BloomContext';
+import { Check, Pencil, Plus, RotateCcw, Sunrise, X } from 'lucide-react';
+import { getTodayKey, useBloom } from '../../context/BloomContext';
+
+function getYesterdayKey() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 export default function TopThreeWidget() {
-  const { data, addTopThreeItem, toggleTopThree, updateTopThreeItem } = useBloom();
+  const {
+    data,
+    addTopThreeItem,
+    toggleTopThree,
+    updateTopThreeItem,
+    deleteTopThreeItem,
+    carryOverTopThree,
+  } = useBloom();
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState('');
   const [newPriority, setNewPriority] = useState('');
 
-  const items = (data.topThree || []).slice(0, 3);
+  const today = getTodayKey();
+  const yesterday = getYesterdayKey();
+  const items = (data.topThreeByDate?.[today] || []).slice(0, 3);
+  const yesterdayPending = (data.topThreeByDate?.[yesterday] || []).filter((i) => !i.completed);
   const doneCount = items.filter((i) => i.completed).length;
   const remainingCount = items.length - doneCount;
 
@@ -19,7 +38,7 @@ export default function TopThreeWidget() {
 
   const commitEdit = (id) => {
     if (draft.trim()) {
-      updateTopThreeItem(id, draft.trim());
+      updateTopThreeItem(id, draft.trim(), today);
     }
     setEditingId(null);
   };
@@ -42,10 +61,20 @@ export default function TopThreeWidget() {
 
       <div className="space-y-2.5 flex-1">
         {items.length === 0 ? (
-          <div className="rounded-2xl bg-[#15171C] border border-dashed border-[#2A2D35] p-4 text-center space-y-2">
+          <div className="rounded-2xl bg-[#15171C] border border-dashed border-[#2A2D35] p-4 text-center space-y-2.5">
             <p className="text-xs text-[#9CA3AF]">
-              Set up to 3 gentle priorities for today
+              Fresh slate for today — set up to 3 gentle priorities
             </p>
+            {yesterdayPending.length > 0 && (
+              <button
+                type="button"
+                onClick={() => carryOverTopThree(yesterday, today)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#4B8BF5]/15 hover:bg-[#4B8BF5]/25 text-[#9EC4EE] text-[11px] font-medium cursor-pointer transition-colors"
+              >
+                <RotateCcw className="w-3 h-3" />
+                Bring {yesterdayPending.length} unfinished from yesterday
+              </button>
+            )}
           </div>
         ) : null}
         {items.map((item, idx) => {
@@ -63,7 +92,7 @@ export default function TopThreeWidget() {
             >
               <button
                 type="button"
-                onClick={() => toggleTopThree(item.id)}
+                onClick={() => toggleTopThree(item.id, today)}
                 aria-label={`Toggle priority ${idx + 1}: ${item.title}`}
                 className="flex items-center gap-2.5 shrink-0 cursor-pointer"
               >
@@ -99,12 +128,12 @@ export default function TopThreeWidget() {
                     if (e.key === 'Enter') commitEdit(item.id);
                     if (e.key === 'Escape') setEditingId(null);
                   }}
-                  className="flex-1 min-h-[34px] px-2.5 rounded-lg bg-[#23262E] border border-[#4B8BF5]/50 text-sm text-white focus:outline-none"
+                  className="flex-1 min-h-[34px] px-2.5 rounded-lg bg-[#23262E] border border-[#4B8BF5]/50 text-sm text-[#F3F4F6] focus:outline-none"
                 />
               ) : (
                 <button
                   type="button"
-                  onClick={() => toggleTopThree(item.id)}
+                  onClick={() => toggleTopThree(item.id, today)}
                   className="flex-1 text-left min-h-[34px] flex items-center cursor-pointer"
                 >
                   <span
@@ -118,14 +147,24 @@ export default function TopThreeWidget() {
               )}
 
               {!isEditing && (
-                <button
-                  type="button"
-                  onClick={() => startEdit(item)}
-                  aria-label={`Edit priority ${idx + 1}`}
-                  className="w-7 h-7 rounded-lg text-[#6B7280] hover:text-white hover:bg-white/10 opacity-0 group-hover:opacity-100 focus:opacity-100 flex items-center justify-center cursor-pointer shrink-0 transition-opacity"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-0.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => startEdit(item)}
+                    aria-label={`Edit priority ${idx + 1}`}
+                    className="w-7 h-7 rounded-lg text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-white/10 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 flex items-center justify-center cursor-pointer transition-opacity"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteTopThreeItem(item.id, today)}
+                    aria-label={`Delete priority ${idx + 1}`}
+                    className="w-7 h-7 rounded-lg text-[#9CA3AF] hover:text-red-400 hover:bg-red-500/10 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 flex items-center justify-center cursor-pointer transition-opacity"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               )}
             </div>
           );
@@ -136,7 +175,7 @@ export default function TopThreeWidget() {
             onSubmit={(e) => {
               e.preventDefault();
               if (!newPriority.trim()) return;
-              addTopThreeItem(newPriority);
+              addTopThreeItem(newPriority, today);
               setNewPriority('');
             }}
             className="flex items-center gap-2 pt-1"

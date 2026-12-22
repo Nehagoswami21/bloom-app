@@ -405,11 +405,13 @@ function buildSeedState() {
     bonusXpByDate: {
       [today]: 25,
     },
-    topThree: [
-      { id: 'top_1', title: 'Finalize Q1 creative brief', completed: false },
-      { id: 'top_2', title: 'Book eye checkup appointment', completed: true },
-      { id: 'top_3', title: 'Order fresh single-origin beans', completed: false },
-    ],
+    topThreeByDate: {
+      [today]: [
+        { id: 'top_1', title: 'Finalize Q1 creative brief', completed: false },
+        { id: 'top_2', title: 'Book eye checkup appointment', completed: true },
+        { id: 'top_3', title: 'Order fresh single-origin beans', completed: false },
+      ],
+    },
     tasks: [
       { id: 'task_1', title: 'Morning stretch & pour warm tea', completed: true, tag: 'Wellness', dueDate: today },
       { id: 'task_2', title: 'Tidy desk and clear inbox', completed: false, tag: 'Home', dueDate: today },
@@ -806,7 +808,7 @@ function buildEmptyState() {
     dayOffBank: { passes: 0, progress: 0 },
     bonusXpByDate: {},
     unscheduledBlocks: [],
-    topThree: [],
+    topThreeByDate: {},
     tasks: [],
     habits: [],
     moodByDate: {},
@@ -838,9 +840,18 @@ function loadInitialState() {
     if (!raw) return buildEmptyState();
     const parsed = JSON.parse(raw);
     const empty = buildEmptyState();
+    const todayKey = getTodayKey();
+    const topThreeByDate =
+      parsed.topThreeByDate && typeof parsed.topThreeByDate === 'object'
+        ? parsed.topThreeByDate
+        : Array.isArray(parsed.topThree) && parsed.topThree.length > 0
+        ? { [todayKey]: parsed.topThree }
+        : {};
+    const { topThree: _legacyTopThree, ...restParsed } = parsed;
     return {
       ...empty,
-      ...parsed,
+      ...restParsed,
+      topThreeByDate,
       profile: {
         ...empty.profile,
         ...(parsed.profile || {}),
@@ -983,33 +994,82 @@ export function BloomProvider({ children }) {
           };
         }),
 
-      // Top 3 Today
-      addTopThreeItem: (title) => {
+      // Top 3 Today (date-scoped so priorities reset fresh each calendar day)
+      addTopThreeItem: (title, dateKey = getTodayKey()) => {
         const trimmed = title.trim();
         if (!trimmed) return;
         setData((prev) => {
-          const current = prev.topThree || [];
+          const map = prev.topThreeByDate || {};
+          const current = map[dateKey] || [];
           if (current.length >= 3) return prev;
           return {
             ...prev,
-            topThree: [...current, { id: createId('top'), title: trimmed, completed: false }],
+            topThreeByDate: {
+              ...map,
+              [dateKey]: [...current, { id: createId('top'), title: trimmed, completed: false }],
+            },
           };
         });
       },
-      toggleTopThree: (id) =>
-        setData((prev) => ({
-          ...prev,
-          topThree: (prev.topThree || []).map((item) =>
-            item.id === id ? { ...item, completed: !item.completed } : item
-          ),
-        })),
-      updateTopThreeItem: (id, title) =>
-        setData((prev) => ({
-          ...prev,
-          topThree: (prev.topThree || []).map((item) =>
-            item.id === id ? { ...item, title } : item
-          ),
-        })),
+      toggleTopThree: (id, dateKey = getTodayKey()) =>
+        setData((prev) => {
+          const map = prev.topThreeByDate || {};
+          const current = map[dateKey] || [];
+          return {
+            ...prev,
+            topThreeByDate: {
+              ...map,
+              [dateKey]: current.map((item) =>
+                item.id === id ? { ...item, completed: !item.completed } : item
+              ),
+            },
+          };
+        }),
+      updateTopThreeItem: (id, title, dateKey = getTodayKey()) =>
+        setData((prev) => {
+          const map = prev.topThreeByDate || {};
+          const current = map[dateKey] || [];
+          return {
+            ...prev,
+            topThreeByDate: {
+              ...map,
+              [dateKey]: current.map((item) =>
+                item.id === id ? { ...item, title } : item
+              ),
+            },
+          };
+        }),
+      deleteTopThreeItem: (id, dateKey = getTodayKey()) =>
+        setData((prev) => {
+          const map = prev.topThreeByDate || {};
+          const current = map[dateKey] || [];
+          return {
+            ...prev,
+            topThreeByDate: {
+              ...map,
+              [dateKey]: current.filter((item) => item.id !== id),
+            },
+          };
+        }),
+      carryOverTopThree: (fromDateKey, toDateKey = getTodayKey()) =>
+        setData((prev) => {
+          const map = prev.topThreeByDate || {};
+          const existing = map[toDateKey] || [];
+          const fromItems = (map[fromDateKey] || []).filter((item) => !item.completed);
+          if (fromItems.length === 0 || existing.length >= 3) return prev;
+          const cloned = fromItems.slice(0, 3 - existing.length).map((item) => ({
+            id: createId('top'),
+            title: item.title,
+            completed: false,
+          }));
+          return {
+            ...prev,
+            topThreeByDate: {
+              ...map,
+              [toDateKey]: [...existing, ...cloned],
+            },
+          };
+        }),
 
       // Tasks
       addTask: (title, tag = 'Personal', dueDate = getTodayKey()) => {

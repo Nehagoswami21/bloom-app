@@ -170,8 +170,13 @@ function MeadowBotanicalSlot({ x, y, stem, type, petalColor, completed, delayMs,
   return (
     <g transform={`translate(${x}, ${baseLiftY})`}>
       <g
+        key={completed ? 'bloom' : 'bud'}
         className={completed ? 'animate-bloom-pop' : undefined}
-        style={completed ? { transformOrigin: '0px 10px', animationDelay: `${delayMs}ms` } : undefined}
+        style={
+          completed
+            ? { transformOrigin: '0px 10px', animationDelay: `${delayMs}ms`, animationFillMode: 'both' }
+            : undefined
+        }
       >
         <g
           className="animate-sway"
@@ -224,20 +229,35 @@ function MeadowBotanicalSlot({ x, y, stem, type, petalColor, completed, delayMs,
               </g>
             ) : type === 'lavender' ? (
               <g>
-                {/* Periwinkle Bluebell / Pansy: 6 overlapping lavender-blue petals + dotted indigo center */}
-                {[0, 60, 120, 180, 240, 300].map((deg, i) => (
+                {/* Periwinkle Bluebell / Pansy: 3D layered lavender-blue petals + dotted indigo center */}
+                <circle cx="0" cy="2" r="13.5" fill="rgba(22, 28, 60, 0.18)" />
+                {[30, 90, 150, 210, 270, 330].map((deg) => (
                   <ellipse
-                    key={deg}
+                    key={`b_${deg}`}
                     cx="0"
-                    cy="-9.5"
-                    rx="7.4"
-                    ry="10.2"
-                    fill={i % 2 === 0 ? '#8D9AE0' : '#A7B4F2'}
-                    opacity="0.95"
+                    cy="-9"
+                    rx="6.8"
+                    ry="9.5"
+                    fill="#6D79C2"
+                    opacity="0.78"
                     transform={`rotate(${deg})`}
                   />
                 ))}
-                <circle cx="0" cy="0" r="5.4" fill="#4F5B9E" />
+                {[0, 60, 120, 180, 240, 300].map((deg, i) => (
+                  <g key={deg} transform={`rotate(${deg})`}>
+                    <ellipse
+                      cx="0"
+                      cy="-9.5"
+                      rx="7.4"
+                      ry="10.2"
+                      fill={i % 2 === 0 ? '#8D9AE0' : '#A7B4F2'}
+                      opacity="0.96"
+                    />
+                    <ellipse cx="-1.8" cy="-10" rx="2.1" ry="6" fill="rgba(255,255,255,0.34)" />
+                  </g>
+                ))}
+                <circle cx="0" cy="0" r="5.6" fill="#3D4882" />
+                <circle cx="-0.4" cy="-0.4" r="4.5" fill="#5967AD" />
                 {[
                   [-2.1, -1.6],
                   [2.2, -1.4],
@@ -318,27 +338,37 @@ function MeadowBotanicalSlot({ x, y, stem, type, petalColor, completed, delayMs,
               </g>
             ) : (
               <g>
-                {/* Dusty Pink Cosmos: large rounded petals fanning around warm-yellow textured center */}
-                <circle cx="0" cy="1" r="4.5" fill="#4E8259" />
-                {[0, 45, 90, 135, 180, 225, 270, 315].map((deg, i) => (
+                {/* Dusty Pink Cosmos: 3D layered rounded petals fanning around warm-yellow dome */}
+                <circle cx="0" cy="2" r="13" fill="rgba(18, 28, 20, 0.18)" />
+                <circle cx="0" cy="1" r="4.5" fill="#46794F" />
+                {[22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5].map((deg) => (
                   <ellipse
-                    key={deg}
+                    key={`bg_${deg}`}
                     cx="0"
-                    cy="-9.6"
-                    rx="5"
-                    ry="9.2"
-                    fill={
-                      petalColor === '#8EB597'
-                        ? i % 2 === 0
-                          ? '#ECA2B5'
-                          : '#F5BAC9'
-                        : petalColor
-                    }
-                    opacity="0.95"
+                    cy="-9"
+                    rx="4.4"
+                    ry="8.4"
+                    fill={petalColor === '#8EB597' ? '#D67B93' : petalColor}
+                    opacity="0.62"
                     transform={`rotate(${deg})`}
                   />
                 ))}
-                <circle cx="0" cy="0" r="5.2" fill="#F6CE62" />
+                {[0, 45, 90, 135, 180, 225, 270, 315].map((deg, i) => {
+                  const pFill =
+                    petalColor === '#8EB597'
+                      ? i % 2 === 0
+                        ? '#ECA2B5'
+                        : '#F7C4D1'
+                      : petalColor;
+                  return (
+                    <g key={deg} transform={`rotate(${deg})`}>
+                      <ellipse cx="0" cy="-9.6" rx="5" ry="9.2" fill={pFill} opacity="0.97" />
+                      <ellipse cx="-1.1" cy="-10.2" rx="1.6" ry="5" fill="rgba(255,255,255,0.36)" />
+                    </g>
+                  );
+                })}
+                <circle cx="0" cy="0" r="5.4" fill="#CE861D" />
+                <circle cx="-0.4" cy="-0.4" r="4.4" fill="#F8D46A" />
                 {[
                   [-2, -1.4],
                   [1.8, -1.6],

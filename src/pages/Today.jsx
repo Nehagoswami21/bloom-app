@@ -15,55 +15,197 @@ import ConsistencyHeatmapWidget from '../components/widgets/ConsistencyHeatmapWi
 
 function FlowerVineTracker({ habits, today }) {
   if (habits.length === 0) return null;
+
+  const step = 36;
+  const startX = 24;
+  const totalWidth = Math.max(180, startX * 2 + Math.max(0, habits.length - 1) * step);
+  const getNodeY = (idx) => (idx % 2 === 0 ? 22 : 30);
+
+  // Build continuous smoothly undulating cubic Bezier 3D vine spine across all habits
+  let vinePath = `M 8 27 Q 15 24, ${startX} ${getNodeY(0)}`;
+  for (let i = 0; i < habits.length - 1; i += 1) {
+    const x1 = startX + i * step;
+    const y1 = getNodeY(i);
+    const x2 = startX + (i + 1) * step;
+    const y2 = getNodeY(i + 1);
+    const cx = (x1 + x2) / 2;
+    vinePath += ` C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`;
+  }
+  const endX = startX + (habits.length - 1) * step;
+  const endY = getNodeY(habits.length - 1);
+  vinePath += ` Q ${endX + 10} ${endY - 2}, ${totalWidth - 8} 25`;
+
   return (
     <div
-      className="hidden sm:flex items-center gap-0 relative px-2 py-1"
-      aria-label="Flower vine progress tracker"
+      className="w-full sm:w-auto sm:flex-1 max-w-full overflow-x-auto py-0.5"
+      aria-label="3D flower vine progress tracker"
     >
-      <div className="relative flex items-center gap-1.5">
-        <div
-          aria-hidden="true"
-          className="absolute left-1.5 right-1.5 top-1/2 -translate-y-1/2 h-[1.5px] bg-[#8FB39B]"
+      <svg
+        viewBox={`0 0 ${totalWidth} 52`}
+        className="h-12 w-full sm:w-auto min-w-[210px]"
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label="Living botanical habit vine"
+      >
+        <defs>
+          <linearGradient id="vineStemGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#7DC08B" />
+            <stop offset="55%" stopColor="#4F8A5B" />
+            <stop offset="100%" stopColor="#2E5637" />
+          </linearGradient>
+          <linearGradient id="vineLeafUpper" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#85C792" />
+            <stop offset="100%" stopColor="#4D895B" />
+          </linearGradient>
+          <linearGradient id="vineLeafLower" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#4B8558" />
+            <stop offset="100%" stopColor="#2F5D3A" />
+          </linearGradient>
+          <radialGradient id="vineFlowerCore" cx="38%" cy="35%" r="65%">
+            <stop offset="0%" stopColor="#FFF7BD" />
+            <stop offset="55%" stopColor="#F5C443" />
+            <stop offset="100%" stopColor="#B87A14" />
+          </radialGradient>
+        </defs>
+
+        {/* Soft drop shadow underneath the curving 3D vine */}
+        <path
+          d={vinePath}
+          transform="translate(0, 2.2)"
+          fill="none"
+          stroke="rgba(12, 24, 15, 0.24)"
+          strokeWidth="4.2"
+          strokeLinecap="round"
         />
-        {habits.map((habit) => {
+
+        {/* Delicate curling tendrils between nodes */}
+        {habits.map((habit, i) => {
+          if (i % 2 !== 0) return null;
+          const x = startX + i * step + 15;
+          const y = 26;
+          return (
+            <path
+              key={`tendril_${habit.id}`}
+              d={`M ${x} ${y} C ${x + 4} ${y - 9}, ${x + 11} ${y - 9}, ${x + 9} ${y - 3} C ${x + 8} ${y + 1}, ${x + 4} ${y - 2}, ${x + 6} ${y - 5}`}
+              fill="none"
+              stroke="#67A473"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+              opacity="0.72"
+            />
+          );
+        })}
+
+        {/* Main 3D shaded vine stem + top specular highlight */}
+        <path
+          d={vinePath}
+          fill="none"
+          stroke="url(#vineStemGrad)"
+          strokeWidth="3.4"
+          strokeLinecap="round"
+        />
+        <path
+          d={vinePath}
+          transform="translate(0, -0.7)"
+          fill="none"
+          stroke="rgba(220, 252, 226, 0.35)"
+          strokeWidth="1"
+          strokeLinecap="round"
+        />
+
+        {/* Habit nodes: 3D ribbed leaves + dimensional blooming flowers or dew-tipped buds */}
+        {habits.map((habit, idx) => {
           const done = habit.completedDates.includes(today);
           const theme = PASTEL_THEMES[habit.color] || PASTEL_THEMES.sage;
           const petal = theme.petal || '#F2A3B2';
+          const cx = startX + idx * step;
+          const cy = getNodeY(idx);
+          const leafDir = idx % 2 === 0 ? 1 : -1;
+
           return (
-            <div
-              key={habit.id}
-              title={`${habit.title}: ${done ? 'Bloomed' : 'Pending'}`}
-              className="relative z-10 flex items-center justify-center w-4 h-4"
-            >
+            <g key={habit.id} transform={`translate(${cx}, ${cy})`}>
+              <title>{`${habit.title}: ${done ? 'Bloomed' : 'Waiting to bloom'}`}</title>
+
+              {/* Pair of 3D shaded botanical leaves hugging each node */}
+              <g transform={`scale(1, ${leafDir})`}>
+                <path
+                  d="M -2 1 C -9 5, -14 11, -13 17 C -7 14, -3 8, -2 1 Z"
+                  fill="url(#vineLeafLower)"
+                />
+                <path
+                  d="M -2 1 C -7 6, -10 11, -13 17 C -10 10, -6 5, -2 1 Z"
+                  fill="url(#vineLeafUpper)"
+                />
+                <path
+                  d="M -2.5 2 Q -7.5 9 -12 15.5"
+                  stroke="#A8DFB3"
+                  strokeWidth="0.65"
+                  strokeLinecap="round"
+                  fill="none"
+                  opacity="0.7"
+                />
+
+                <path
+                  d="M 2 1 C 9 4, 14 10, 12 16 C 7 13, 3 7, 2 1 Z"
+                  fill="url(#vineLeafUpper)"
+                />
+                <path
+                  d="M 2.5 2 Q 7 8 11 14.5"
+                  stroke="#B5E6BE"
+                  strokeWidth="0.65"
+                  strokeLinecap="round"
+                  fill="none"
+                  opacity="0.7"
+                />
+              </g>
+
               {done ? (
-                <svg
-                  viewBox="0 0 16 16"
-                  className="w-4 h-4 animate-bloom-pop"
-                  aria-hidden="true"
-                >
-                  {[0, 72, 144, 216, 288].map((deg) => (
+                <g className="animate-bloom-pop" style={{ transformOrigin: '0px 0px' }}>
+                  {/* Calyx shadow */}
+                  <circle cx="0" cy="1.8" r="7.4" fill="rgba(14, 24, 18, 0.22)" />
+                  {/* Back shadow petals for 3D depth */}
+                  {[36, 108, 180, 252, 324].map((deg) => (
                     <ellipse
-                      key={deg}
-                      cx="8"
-                      cy="4.3"
-                      rx="2"
-                      ry="3.1"
+                      key={`back_${deg}`}
+                      cx="0"
+                      cy="-6.2"
+                      rx="3.3"
+                      ry="5.4"
                       fill={petal}
-                      transform={`rotate(${deg} 8 8)`}
+                      opacity="0.68"
+                      transform={`rotate(${deg})`}
                     />
                   ))}
-                  <circle cx="8" cy="8" r="2.2" fill="#F6CE62" />
-                </svg>
+                  {/* Front sunlit petals + specular sheen */}
+                  {[0, 72, 144, 216, 288].map((deg) => (
+                    <g key={`front_${deg}`} transform={`rotate(${deg})`}>
+                      <ellipse cx="0" cy="-6.4" rx="3.4" ry="5.5" fill={petal} />
+                      <ellipse cx="-0.7" cy="-6.8" rx="1.2" ry="3.2" fill="rgba(255,255,255,0.42)" />
+                    </g>
+                  ))}
+                  {/* Raised 3D golden flower center */}
+                  <circle cx="0" cy="0" r="3.6" fill="url(#vineFlowerCore)" />
+                  <circle cx="-1" cy="-1.1" r="1.1" fill="rgba(255,255,255,0.65)" />
+                </g>
               ) : (
-                <span
-                  className="w-2 h-2 rounded-full border-[1.5px] border-[#8FB39B]"
-                  style={{ backgroundColor: 'var(--bloom-surface)' }}
-                />
+                <g>
+                  {/* Closed 3D bud with green sepal cup */}
+                  <path
+                    d="M -2.6 1 C -3.4 -3.2, -1.2 -7.2, 0 -8.4 C 1.2 -7.2, 3.4 -3.2, 2.6 1 Z"
+                    fill={petal}
+                    opacity="0.88"
+                  />
+                  <path
+                    d="M -3.1 0.5 Q 0 3.6 3.1 0.5 L 0 -2 Z"
+                    fill="#4A8356"
+                  />
+                  <ellipse cx="-0.7" cy="-4.2" rx="0.7" ry="1.8" fill="rgba(255,255,255,0.45)" />
+                </g>
               )}
-            </div>
+            </g>
           );
         })}
-      </div>
+      </svg>
     </div>
   );
 }
@@ -186,24 +328,36 @@ export default function Today() {
           className="lg:col-span-8"
         >
           <section className="rounded-2xl bg-[#1B1D22] border border-[#2A2D35] p-5 shadow-bloom space-y-4 text-[#F3F4F6]">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="font-serif text-xl sm:text-2xl font-medium text-[#F9FAFB]">
-                  Habits
-                </h2>
-                <p className="text-xs text-[#9CA3AF] mt-0.5">
-                  {completedToday} of {data.habits.length} done
-                </p>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-serif text-xl sm:text-2xl font-medium text-[#F9FAFB]">
+                    Habits
+                  </h2>
+                  <p className="text-xs text-[#9CA3AF] mt-0.5">
+                    {completedToday} of {data.habits.length} done
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={openCreateHabitModal}
+                  aria-label="Plant another habit"
+                  title="Plant another habit"
+                  className="sm:hidden w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/12 border border-[#2E323D] text-[#E5E7EB] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 min-w-0">
                 <FlowerVineTracker habits={data.habits} today={today} />
                 <button
                   type="button"
                   onClick={openCreateHabitModal}
                   aria-label="Plant another habit"
                   title="Plant another habit"
-                  className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/12 border border-[#2E323D] text-[#E5E7EB] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  className="hidden sm:flex w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/12 border border-[#2E323D] text-[#E5E7EB] items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
                   <Plus className="w-4 h-4" />
                 </button>

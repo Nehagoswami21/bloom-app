@@ -165,10 +165,55 @@
   color: #1F4E7E !important;
 }
 
+/* Guarantee crisp input/textarea/select text & placeholders in ALL themes */
+[data-theme] input:not(.diary-input):not([type="color"]):not([type="range"]),
+[data-theme] textarea:not(.diary-input),
+[data-theme] select:not(.diary-input) {
+  color: var(--bloom-text) !important;
+  caret-color: var(--bloom-accent);
+}
+
+[data-mode="light"] input:not(.diary-input),
+[data-mode="light"] textarea:not(.diary-input),
+[data-mode="light"] select:not(.diary-input) {
+  color-scheme: light;
+}
+
+.bloom-dark input:not(.diary-input),
+.bloom-dark textarea:not(.diary-input),
+.bloom-dark select:not(.diary-input) {
+  color-scheme: dark;
+}
+
+[data-theme] input:not(.diary-input)::placeholder,
+[data-theme] textarea:not(.diary-input)::placeholder {
+  color: var(--bloom-muted) !important;
+  opacity: 0.78 !important;
+}
+
+[data-theme] select option {
+  background-color: var(--bloom-surface);
+  color: var(--bloom-text);
+}
+
 /* Warm cream diary sheet always stays crisp ink on paper */
 .diary-sheet {
   background-color: #FAF5EB !important;
   color: #1E2028 !important;
+}
+
+.diary-sheet input,
+.diary-sheet textarea,
+.diary-sheet select {
+  color: #1E2028 !important;
+  caret-color: #4B8BF5 !important;
+  color-scheme: light;
+}
+
+.diary-sheet input::placeholder,
+.diary-sheet textarea::placeholder {
+  color: #857D73 !important;
+  opacity: 1 !important;
 }
 
 .diary-ruled {
@@ -275,15 +320,15 @@
   color: #2F2A25 !important;
 }
 
-/* Custom SVG animations */
+/* Custom SVG animations (never start at opacity:0 so Android WebView never stalls blooms invisible) */
 @keyframes bloomPop {
   0% {
-    opacity: 0;
-    transform: scale(0.2) translateY(8px);
+    opacity: 0.75;
+    transform: scale(0.58) translateY(3px);
   }
   65% {
     opacity: 1;
-    transform: scale(1.12) translateY(-2px);
+    transform: scale(1.1) translateY(-1px);
   }
   100% {
     opacity: 1;
