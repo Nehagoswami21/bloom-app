@@ -900,7 +900,7 @@ function buildEmptyState() {
       roomTheme: 'midnight',
       accentColor: '#6C9BF5',
       meadowSky: 'auto',
-      seasonMode: 'auto',
+      seasonMode: 'spring',
       readingGoalYear: 12,
       finishedBooksBaseline: 0,
     },

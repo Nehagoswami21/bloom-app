@@ -667,16 +667,30 @@ export default function MeadowBanner() {
         {/* Full-Width Horizontal Calm Lake Band (y = 186..238) */}
         <rect x="0" y="186" width="1200" height="54" fill="url(#lakeBandGradient)" />
 
-        {/* Pine Tree Silhouettes Strictly Along Left & Right Shorelines (y = 164..190) */}
-        <g fill={sky.fgHill} opacity="0.88" style={{ transition: 'fill 1000ms ease' }}>
-          {/* Left shoreline pines */}
-          <polygon points="34,190 42,164 50,190" />
-          <polygon points="52,191 59,169 66,191" />
-          <polygon points="72,190 78,172 84,190" />
-          {/* Right shoreline pines */}
-          <polygon points="1074,188 1082,162 1090,188" />
-          <polygon points="1094,190 1102,166 1110,190" />
-          <polygon points="1116,189 1123,170 1130,189" />
+        {/* Realistic Layered Shoreline Trees Along Left & Right Shores (y = 154..191) */}
+        <g style={{ transition: 'fill 1000ms ease' }}>
+          {[
+            { x: 42, y: 190, h: 28 },
+            { x: 60, y: 191, h: 23 },
+            { x: 78, y: 190, h: 19 },
+            { x: 1082, y: 188, h: 28 },
+            { x: 1102, y: 190, h: 24 },
+            { x: 1122, y: 189, h: 20 },
+          ].map((tree, idx) => (
+            <g key={`shore_tree_${idx}`} transform={`translate(${tree.x}, ${tree.y})`}>
+              <rect x="-1.6" y="-8" width="3.2" height="9" rx="1" fill="#5D4233" />
+              <path
+                d={`M 0 ${-tree.h} C -6 ${-tree.h * 0.65}, -9 ${-tree.h * 0.45}, -10 -7 Q 0 -4 10 -7 C 9 ${-tree.h * 0.45}, 6 ${-tree.h * 0.65}, 0 ${-tree.h} Z`}
+                fill={sky.fgHill}
+                opacity="0.92"
+              />
+              <path
+                d={`M 0 ${-tree.h - 4} C -4.5 ${-tree.h * 0.72}, -7 ${-tree.h * 0.56}, -7.5 ${-tree.h * 0.36} Q 0 ${-tree.h * 0.28} 7.5 ${-tree.h * 0.36} C 7 ${-tree.h * 0.56}, 4.5 ${-tree.h * 0.72}, 0 ${-tree.h - 4} Z`}
+                fill={sky.midHill}
+                opacity="0.95"
+              />
+            </g>
+          ))}
         </g>
 
         {/* Subtle Thin Varied Sunlight Shimmer Lines Directly Beneath Sun (x=756) */}
