@@ -12,6 +12,7 @@ import {
   Sparkles,
   StickyNote,
   SunDim,
+  UserRoundPlus,
   Wallet,
 } from 'lucide-react';
 import { BloomProvider, useBloom } from './context/BloomContext';
@@ -41,11 +42,12 @@ const MORE_CARDS = [
   { id: 'herbarium', title: 'Herbarium', subtitle: 'Pressed flowers & keepsakes', icon: Flower2, tint: 'text-[#F2A3B2]' },
   { id: 'areas', title: 'Life Areas', subtitle: 'Body, Mind & Life pillars', icon: Compass, tint: 'text-[#7DD3C0]' },
   { id: 'settings', title: 'Settings', subtitle: 'Themes, water goal & backup', icon: SettingsIcon, tint: 'text-[#9CA3AF]' },
+  { id: 'switch-user', title: 'Switch Person', subtitle: 'New user starts fresh · saves yours', icon: UserRoundPlus, tint: 'text-[#7ED493]' },
   { id: 'feedback', title: 'Send Feedback', subtitle: 'Share ideas, ratings & bugs', icon: MessageSquareHeart, tint: 'text-[#E58D9D]' },
 ];
 
 function MoreMenu({ onOpenFeedback }) {
-  const { setActiveTab } = useBloom();
+  const { setActiveTab, switchUserSession } = useBloom();
   return (
     <div className="space-y-6">
       <header>
@@ -64,7 +66,11 @@ function MoreMenu({ onOpenFeedback }) {
             <button
               key={card.id}
               type="button"
-              onClick={() => (card.id === 'feedback' ? onOpenFeedback() : setActiveTab(card.id))}
+              onClick={() => {
+                if (card.id === 'feedback') onOpenFeedback();
+                else if (card.id === 'switch-user') switchUserSession();
+                else setActiveTab(card.id);
+              }}
               className="min-h-[88px] rounded-2xl bg-[#1B1D22] border border-[#2A2D35] hover:border-[#3A3F4B] p-4 shadow-bloom text-left flex items-center gap-4 active:scale-[0.99] transition-all cursor-pointer text-[#F3F4F6]"
             >
               <span className={`w-11 h-11 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center shrink-0 ${card.tint}`}>

@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   Trash2,
   Upload,
+  UserRoundPlus,
 } from 'lucide-react';
 import { normalizeThemeKey, resolveSeason, ROOM_THEMES, SEASONS, useBloom } from '../context/BloomContext';
 
@@ -25,6 +26,7 @@ export default function Settings({ onOpenFeedback }) {
   const {
     data,
     updateProfile,
+    switchUserSession,
     importAllData,
     resetToSample,
     clearAllData,
@@ -356,16 +358,26 @@ export default function Settings({ onOpenFeedback }) {
             </label>
           </div>
 
-          <div className="flex items-center justify-between gap-3 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <span className="text-xs font-medium text-[#54735B]">{savedNotice}</span>
-            <button
-              type="submit"
-              style={{ backgroundColor: activeAccent }}
-              className="min-h-[46px] px-5 rounded-2xl text-white text-sm font-medium flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
-            >
-              <Check className="w-4 h-4" />
-              <span>Save changes</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={switchUserSession}
+                className="min-h-[46px] px-4 rounded-2xl bg-[#FAF8F5] hover:bg-[#EFE9DF] border border-[#E6DFD3] text-[#2F2A25] text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <UserRoundPlus className="w-4 h-4" />
+                <span>Switch User</span>
+              </button>
+              <button
+                type="submit"
+                style={{ backgroundColor: activeAccent }}
+                className="min-h-[46px] px-5 rounded-2xl text-white text-sm font-medium flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
+              >
+                <Check className="w-4 h-4" />
+                <span>Save changes</span>
+              </button>
+            </div>
           </div>
         </form>
 

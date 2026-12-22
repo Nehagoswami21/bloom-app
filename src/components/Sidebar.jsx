@@ -16,6 +16,7 @@ import {
   Sun,
   SunDim,
   Target,
+  UserRoundPlus,
   Wallet,
 } from 'lucide-react';
 import { normalizeThemeKey, ROOM_THEMES, useBloom } from '../context/BloomContext';
@@ -51,6 +52,7 @@ export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
     toggleSidebar,
     forestStats,
     cycleRoomTheme,
+    switchUserSession,
   } = useBloom();
 
   const currentThemeKey = normalizeThemeKey(data.profile?.roomTheme);
@@ -182,6 +184,19 @@ export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
         >
           <MessageSquareHeart className="w-[18px] h-[18px] shrink-0 text-[#E58D9D]" />
           {!sidebarCollapsed && <span className="text-[13px]">Feedback</span>}
+        </button>
+
+        <button
+          type="button"
+          onClick={switchUserSession}
+          aria-label="Switch user or start new profile"
+          title="Switch User"
+          className={`w-full flex items-center ${
+            sidebarCollapsed ? 'justify-center px-0' : 'justify-start px-3'
+          } min-h-[38px] gap-3 rounded-xl text-sm font-medium border border-transparent opacity-80 hover:opacity-100 hover:bg-white/5 transition-all cursor-pointer`}
+        >
+          <UserRoundPlus className="w-[18px] h-[18px] shrink-0 text-[#7ED493]" />
+          {!sidebarCollapsed && <span className="text-[13px]">Switch User</span>}
         </button>
 
         <button

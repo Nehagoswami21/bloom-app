@@ -3,14 +3,14 @@ import { Sparkles } from 'lucide-react';
 import { useBloom } from '../context/BloomContext';
 
 export default function OnboardingModal() {
-  const { updateProfile, resetToSample } = useBloom();
+  const { enterUserProfile, resetToSample } = useBloom();
   const [nameInput, setNameInput] = useState('');
 
   const handleSubmit = (e) => {
     e.preventDefault();
     const cleaned = nameInput.trim();
     if (!cleaned) return;
-    updateProfile({ name: cleaned });
+    enterUserProfile(cleaned);
   };
 
   return (
@@ -72,6 +72,9 @@ export default function OnboardingModal() {
           </h1>
           <p style={{ color: 'var(--bloom-muted)' }} className="text-sm sm:text-base">
             What should I call you?
+          </p>
+          <p style={{ color: 'var(--bloom-muted)' }} className="text-[11px] opacity-80">
+            New names start with a fresh garden · Returning names restore yours
           </p>
         </div>
 

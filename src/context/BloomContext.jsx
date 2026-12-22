@@ -2,6 +2,31 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Capacitor } from '@capacitor/core';
 
 const STORAGE_KEY = 'bloom_dashboard_state_v6';
+const PROFILES_STORAGE_KEY = 'bloom_profiles_v1';
+const ACTIVE_PROFILE_KEY = 'bloom_active_profile_v1';
+
+export function normalizeProfileKey(name = '') {
+  return String(name).trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function loadProfilesMap() {
+  try {
+    const raw = localStorage.getItem(PROFILES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveProfilesMap(map) {
+  try {
+    localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 export function formatDateKey(date) {
   const year = date.getFullYear();
@@ -936,35 +961,58 @@ function buildEmptyState() {
   };
 }
 
+function sanitizeUserState(parsed) {
+  const empty = buildEmptyState();
+  if (!parsed || typeof parsed !== 'object') return empty;
+  const todayKey = getTodayKey();
+  const topThreeByDate =
+    parsed.topThreeByDate && typeof parsed.topThreeByDate === 'object'
+      ? parsed.topThreeByDate
+      : Array.isArray(parsed.topThree) && parsed.topThree.length > 0
+      ? { [todayKey]: parsed.topThree }
+      : {};
+  const { topThree: _legacyTopThree, ...restParsed } = parsed;
+  return {
+    ...empty,
+    ...restParsed,
+    topThreeByDate,
+    seedlings: Array.isArray(parsed.seedlings) ? parsed.seedlings : [],
+    herbarium: Array.isArray(parsed.herbarium) ? parsed.herbarium : [],
+    profile: {
+      ...empty.profile,
+      ...(parsed.profile || {}),
+      roomTheme: normalizeThemeKey(parsed.profile?.roomTheme || empty.profile.roomTheme),
+      seasonMode: parsed.profile?.seasonMode || empty.profile.seasonMode,
+    },
+    budgets: { ...empty.budgets, ...(parsed.budgets || {}) },
+    visionItems: Array.isArray(parsed.visionItems) ? parsed.visionItems : [],
+  };
+}
+
 function loadInitialState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return buildEmptyState();
-    const parsed = JSON.parse(raw);
-    const empty = buildEmptyState();
-    const todayKey = getTodayKey();
-    const topThreeByDate =
-      parsed.topThreeByDate && typeof parsed.topThreeByDate === 'object'
-        ? parsed.topThreeByDate
-        : Array.isArray(parsed.topThree) && parsed.topThree.length > 0
-        ? { [todayKey]: parsed.topThree }
-        : {};
-      const { topThree: _legacyTopThree, ...restParsed } = parsed;
-    return {
-      ...empty,
-      ...restParsed,
-      topThreeByDate,
-      seedlings: Array.isArray(parsed.seedlings) ? parsed.seedlings : [],
-      herbarium: Array.isArray(parsed.herbarium) ? parsed.herbarium : [],
-      profile: {
-        ...empty.profile,
-        ...(parsed.profile || {}),
-        roomTheme: normalizeThemeKey(parsed.profile?.roomTheme || empty.profile.roomTheme),
-        seasonMode: parsed.profile?.seasonMode || empty.profile.seasonMode,
-      },
-      budgets: { ...empty.budgets, ...(parsed.budgets || {}) },
-      visionItems: Array.isArray(parsed.visionItems) ? parsed.visionItems : [],
-    };
+    const profiles = loadProfilesMap();
+    let activeKey = localStorage.getItem(ACTIVE_PROFILE_KEY) || '';
+
+    // One-time migration from legacy single-slot storage
+    if (Object.keys(profiles).length === 0) {
+      const legacyRaw = localStorage.getItem(STORAGE_KEY);
+      if (legacyRaw) {
+        const legacyState = sanitizeUserState(JSON.parse(legacyRaw));
+        const legacyKey = normalizeProfileKey(legacyState.profile?.name);
+        if (legacyKey) {
+          profiles[legacyKey] = legacyState;
+          saveProfilesMap(profiles);
+          activeKey = legacyKey;
+          localStorage.setItem(ACTIVE_PROFILE_KEY, activeKey);
+        }
+      }
+    }
+
+    if (activeKey && profiles[activeKey]) {
+      return sanitizeUserState(profiles[activeKey]);
+    }
+    return buildEmptyState();
   } catch {
     return buildEmptyState();
   }
@@ -978,6 +1026,8 @@ export function BloomProvider({ children }) {
   const [navStack, setNavStack] = useState(['today']);
   const navStackRef = useRef(navStack);
   navStackRef.current = navStack;
+  const prevProfileKeyRef = useRef(normalizeProfileKey(data.profile?.name));
+  const skipRenameCleanupRef = useRef(false);
 
   // Automatically roll over across midnight or when resuming on Android after sleeping overnight
   useEffect(() => {
@@ -1062,7 +1112,24 @@ export function BloomProvider({ children }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      const nextKey = normalizeProfileKey(data.profile?.name);
+      const prevKey = prevProfileKeyRef.current;
+      const profiles = loadProfilesMap();
+
+      if (nextKey) {
+        if (!skipRenameCleanupRef.current && prevKey && prevKey !== nextKey) {
+          delete profiles[prevKey];
+        }
+        profiles[nextKey] = data;
+        saveProfilesMap(profiles);
+        localStorage.setItem(ACTIVE_PROFILE_KEY, nextKey);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } else {
+        localStorage.removeItem(ACTIVE_PROFILE_KEY);
+      }
+
+      prevProfileKeyRef.current = nextKey;
+      skipRenameCleanupRef.current = false;
     } catch {
       // Ignore storage quota errors
     }
@@ -1099,6 +1166,48 @@ export function BloomProvider({ children }) {
 
   const actions = useMemo(
     () => ({
+      enterUserProfile: (rawName) => {
+        const trimmed = String(rawName || '').trim();
+        if (!trimmed) return { returning: false };
+        const key = normalizeProfileKey(trimmed);
+        const profiles = loadProfilesMap();
+        const existing = profiles[key];
+        skipRenameCleanupRef.current = true;
+        navStackRef.current = ['today'];
+        setNavStack(['today']);
+
+        if (existing) {
+          const restored = sanitizeUserState(existing);
+          setData({
+            ...restored,
+            profile: { ...restored.profile, name: trimmed },
+          });
+          return { returning: true };
+        }
+
+        const fresh = buildEmptyState();
+        fresh.profile.name = trimmed;
+        profiles[key] = fresh;
+        saveProfilesMap(profiles);
+        try {
+          localStorage.setItem(ACTIVE_PROFILE_KEY, key);
+        } catch {
+          // Ignore
+        }
+        setData(fresh);
+        return { returning: false };
+      },
+      switchUserSession: () => {
+        skipRenameCleanupRef.current = true;
+        try {
+          localStorage.removeItem(ACTIVE_PROFILE_KEY);
+        } catch {
+          // Ignore
+        }
+        navStackRef.current = ['today'];
+        setNavStack(['today']);
+        setData(buildEmptyState());
+      },
       updateProfile: (patch) =>
         setData((prev) => ({
           ...prev,
@@ -2026,22 +2135,33 @@ export function BloomProvider({ children }) {
       // Backup / Reset
       importAllData: (imported) => {
         if (!imported || typeof imported !== 'object') return false;
-        const empty = buildEmptyState();
-        setData({
-          ...empty,
-          ...imported,
-          profile: { ...empty.profile, ...(imported.profile || {}) },
-          budgets: { ...empty.budgets, ...(imported.budgets || {}) },
-        });
+        const sanitized = sanitizeUserState(imported);
+        skipRenameCleanupRef.current = true;
+        setData(sanitized);
         return true;
       },
-      resetToSample: () => setData(buildSeedState()),
+      resetToSample: () => {
+        skipRenameCleanupRef.current = true;
+        navStackRef.current = ['today'];
+        setNavStack(['today']);
+        setData(buildSeedState());
+      },
       clearAllData: () => {
+        skipRenameCleanupRef.current = true;
         try {
+          const currentKey = prevProfileKeyRef.current;
+          if (currentKey) {
+            const profiles = loadProfilesMap();
+            delete profiles[currentKey];
+            saveProfilesMap(profiles);
+          }
+          localStorage.removeItem(ACTIVE_PROFILE_KEY);
           localStorage.removeItem(STORAGE_KEY);
         } catch {
           // Ignore storage error
         }
+        navStackRef.current = ['today'];
+        setNavStack(['today']);
         setData(buildEmptyState());
       },
     }),
