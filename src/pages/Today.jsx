@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Sprout, Trash2, X } from 'lucide-react';
+import { Check, Plus, Sparkles, Sprout, Trash2, X } from 'lucide-react';
 import { getTodayKey, PASTEL_THEMES, useBloom } from '../context/BloomContext';
 import MeadowBanner from '../components/widgets/MeadowBanner';
 import HabitCard from '../components/widgets/HabitCard';
@@ -245,8 +245,18 @@ function FocusCard({ id, activeId, onHover, onFocusCard, className = '', childre
 }
 
 export default function Today() {
-  const { data, addHabit, updateHabit, deleteHabit } = useBloom();
+  const {
+    data,
+    addHabit,
+    updateHabit,
+    deleteHabit,
+    addSeedling,
+    toggleSeedlingDate,
+    promoteSeedling,
+    deleteSeedling,
+  } = useBloom();
   const [modalOpen, setModalOpen] = useState(false);
+  const [plantMode, setPlantMode] = useState('habit'); // 'habit' | 'seedling'
   const [editingHabit, setEditingHabit] = useState(null);
   const [habitTitle, setHabitTitle] = useState('');
   const [habitColor, setHabitColor] = useState('sage');
@@ -293,8 +303,9 @@ export default function Today() {
   const today = getTodayKey();
   const completedToday = data.habits.filter((h) => h.completedDates.includes(today)).length;
 
-  const openCreateHabitModal = () => {
+  const openCreateHabitModal = (mode = 'habit') => {
     setEditingHabit(null);
+    setPlantMode(mode);
     setHabitTitle('');
     setHabitColor('sage');
     setHabitArea('Body');
@@ -305,6 +316,7 @@ export default function Today() {
 
   const openEditHabitModal = (habit) => {
     setEditingHabit(habit);
+    setPlantMode('habit');
     setHabitTitle(habit.title || '');
     setHabitColor(habit.color || 'sage');
     setHabitArea(habit.area || 'Body');
@@ -323,6 +335,8 @@ export default function Today() {
         area: habitArea,
         progressLabel: habitProgressLabel || 'Done',
       });
+    } else if (plantMode === 'seedling') {
+      addSeedling(habitTitle, habitColor, habitArea);
     } else {
       addHabit(habitTitle, habitColor, habitArea, 'daisy', habitProgressLabel || 'Done');
     }
@@ -362,7 +376,7 @@ export default function Today() {
 
                 <button
                   type="button"
-                  onClick={openCreateHabitModal}
+                  onClick={() => openCreateHabitModal('habit')}
                   aria-label="Plant another habit"
                   title="Plant another habit"
                   className="sm:hidden w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/12 border border-[#2E323D] text-[#E5E7EB] flex items-center justify-center transition-colors cursor-pointer shrink-0"
@@ -375,7 +389,7 @@ export default function Today() {
                 <FlowerVineTracker habits={data.habits} today={today} />
                 <button
                   type="button"
-                  onClick={openCreateHabitModal}
+                  onClick={() => openCreateHabitModal('habit')}
                   aria-label="Plant another habit"
                   title="Plant another habit"
                   className="hidden sm:flex w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/12 border border-[#2E323D] text-[#E5E7EB] items-center justify-center transition-colors cursor-pointer shrink-0"
@@ -397,7 +411,7 @@ export default function Today() {
 
               <button
                 type="button"
-                onClick={openCreateHabitModal}
+                onClick={() => openCreateHabitModal('habit')}
                 className="min-h-[124px] rounded-2xl border border-dashed border-[#8FB39B]/45 hover:border-[#8FB39B] bg-white/[0.01] hover:bg-white/[0.04] p-3 flex flex-col items-center justify-center gap-1.5 text-[#8B919E] hover:text-[#E5E7EB] transition-all cursor-pointer"
               >
                 <span className="w-8 h-8 rounded-full bg-white/[0.05] flex items-center justify-center">
@@ -405,6 +419,107 @@ export default function Today() {
                 </span>
                 <span className="text-xs font-medium">Plant another</span>
               </button>
+            </div>
+
+            {/* Seedling Nursery (Low-pressure 3-day habit trials) */}
+            <div className="pt-2 border-t border-[#2A2D35]/70 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sprout className="w-3.5 h-3.5 text-[#7BB38A]" />
+                  <span className="text-xs font-semibold text-[#D1D5DB]">
+                    Seedling Nursery
+                  </span>
+                  <span className="text-[11px] text-[#9CA3AF] hidden sm:inline">
+                    — gentle 3-day trials before committing
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => openCreateHabitModal('seedling')}
+                  className="text-[11px] font-semibold text-[#7ED493] hover:underline cursor-pointer"
+                >
+                  + Try a 3-day seedling
+                </button>
+              </div>
+
+              {(data.seedlings || []).length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {(data.seedlings || []).map((seed) => {
+                    const checkedToday = (seed.checkedDates || []).includes(today);
+                    const daysDone = (seed.checkedDates || []).length;
+                    const readyToPromote = daysDone >= 3;
+                    const theme = PASTEL_THEMES[seed.color] || PASTEL_THEMES.sage;
+
+                    return (
+                      <div
+                        key={seed.id}
+                        className="rounded-xl bg-[#141518] border border-[#2A2D35] px-3.5 py-2.5 flex items-center justify-between gap-2.5"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => toggleSeedlingDate(seed.id, today)}
+                          className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+                        >
+                          <span
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center border shrink-0 transition-colors ${
+                              checkedToday
+                                ? 'bg-[#5B8A68] border-[#5B8A68] text-white'
+                                : 'bg-white/[0.04] border-[#343846] text-[#9CA3AF]'
+                            }`}
+                          >
+                            {checkedToday ? (
+                              <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                            ) : (
+                              <Sprout className="w-3.5 h-3.5" style={{ color: theme.accent }} />
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-[#F3F4F6] truncate">
+                              {seed.title}
+                            </p>
+                            <div className="flex items-center gap-1 mt-1">
+                              {[0, 1, 2].map((pip) => (
+                                <span
+                                  key={pip}
+                                  className="w-4 h-1.5 rounded-full transition-colors"
+                                  style={{
+                                    backgroundColor:
+                                      pip < daysDone ? theme.accent : 'rgba(148,163,184,0.22)',
+                                  }}
+                                />
+                              ))}
+                              <span className="text-[10px] text-[#9CA3AF] ml-1 tabular-nums">
+                                {Math.min(3, daysDone)}/3 days
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          {readyToPromote && (
+                            <button
+                              type="button"
+                              onClick={() => promoteSeedling(seed.id)}
+                              className="px-2.5 py-1 rounded-full bg-[#F5C443]/20 border border-[#F5C443]/40 text-[#FDE68A] text-[10px] font-semibold flex items-center gap-1 cursor-pointer"
+                            >
+                              <Sparkles className="w-3 h-3" />
+                              Promote
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => deleteSeedling(seed.id)}
+                            aria-label={`Remove seedling ${seed.title}`}
+                            className="w-7 h-7 rounded-lg text-[#9CA3AF] hover:text-red-400 hover:bg-red-500/10 flex items-center justify-center cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </section>
         </FocusCard>
@@ -516,7 +631,11 @@ export default function Today() {
                   <Sprout className="w-5 h-5" />
                 </span>
                 <h3 id="plant-habit-title" className="font-serif text-2xl font-medium">
-                  {editingHabit ? 'Edit habit' : 'Plant another habit'}
+                  {editingHabit
+                    ? 'Edit habit'
+                    : plantMode === 'seedling'
+                    ? 'Plant a 3-day seedling'
+                    : 'Plant another habit'}
                 </h3>
               </div>
               <button
@@ -529,10 +648,37 @@ export default function Today() {
               </button>
             </div>
 
+            {!editingHabit && (
+              <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#141518] border border-[#2A2D35]">
+                <button
+                  type="button"
+                  onClick={() => setPlantMode('habit')}
+                  className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    plantMode === 'habit'
+                      ? 'bg-[#4B8BF5] text-white'
+                      : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
+                  }`}
+                >
+                  Daily Habit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlantMode('seedling')}
+                  className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    plantMode === 'seedling'
+                      ? 'bg-[#5B8A68] text-white'
+                      : 'text-[#9CA3AF] hover:text-[#F3F4F6]'
+                  }`}
+                >
+                  3-Day Seedling
+                </button>
+              </div>
+            )}
+
             <form onSubmit={handleSaveHabit} className="space-y-4">
               <label className="block">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                  Habit name
+                  {plantMode === 'seedling' ? 'Gentle 3-day experiment' : 'Habit name'}
                 </span>
                 <input
                   type="text"
@@ -544,18 +690,20 @@ export default function Today() {
                 />
               </label>
 
-              <label className="block">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                  Subtitle / target (optional)
-                </span>
-                <input
-                  type="text"
-                  value={habitProgressLabel}
-                  onChange={(e) => setHabitProgressLabel(e.target.value)}
-                  placeholder="e.g., 20m / day or Done"
-                  className="mt-1.5 w-full min-h-[42px] px-3.5 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-[#F3F4F6] focus:outline-none focus:border-[#4B8BF5]"
-                />
-              </label>
+              {plantMode !== 'seedling' && (
+                <label className="block">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                    Subtitle / target (optional)
+                  </span>
+                  <input
+                    type="text"
+                    value={habitProgressLabel}
+                    onChange={(e) => setHabitProgressLabel(e.target.value)}
+                    placeholder="e.g., 20m / day or Done"
+                    className="mt-1.5 w-full min-h-[42px] px-3.5 rounded-xl bg-[#141518] border border-[#2A2D35] text-sm text-[#F3F4F6] focus:outline-none focus:border-[#4B8BF5]"
+                  />
+                </label>
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">

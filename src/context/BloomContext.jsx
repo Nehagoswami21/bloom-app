@@ -113,6 +113,73 @@ export const ROOM_THEMES = {
   },
 };
 
+export const SEASONS = {
+  auto: {
+    id: 'auto',
+    label: 'Auto Season',
+    subtitle: 'Follows calendar',
+    swatch: '#7BB38A',
+  },
+  spring: {
+    id: 'spring',
+    label: 'Spring Blossom',
+    subtitle: 'Cherry petals & breeze',
+    swatch: '#F4A9BC',
+  },
+  monsoon: {
+    id: 'monsoon',
+    label: 'Monsoon Garden',
+    subtitle: 'Soft rain & lake ripples',
+    swatch: '#4E9A74',
+  },
+  autumn: {
+    id: 'autumn',
+    label: 'Autumn Maple',
+    subtitle: 'Amber leaves & harvest',
+    swatch: '#D98245',
+  },
+  winter: {
+    id: 'winter',
+    label: 'Winter Frost',
+    subtitle: 'Snow ridge & lantern glow',
+    swatch: '#8BAEC2',
+  },
+};
+
+export function resolveSeason(seasonMode = 'auto') {
+  if (seasonMode && seasonMode !== 'auto' && SEASONS[seasonMode]) {
+    return seasonMode;
+  }
+  const month = new Date().getMonth(); // 0=Jan..11=Dec
+  if (month >= 2 && month <= 4) return 'spring';
+  if (month >= 5 && month <= 8) return 'monsoon';
+  if (month >= 9 && month <= 10) return 'autumn';
+  return 'winter';
+}
+
+function maybePressMilestoneSpecimen(
+  existingHerbarium = [],
+  { milestoneKey, title, flowerType = 'blossom', color = 'blush', milestoneLabel, note, date = getTodayKey() }
+) {
+  if (!milestoneKey) return existingHerbarium;
+  if (existingHerbarium.some((item) => item.milestoneKey === milestoneKey)) {
+    return existingHerbarium;
+  }
+  return [
+    {
+      id: createId('herb'),
+      milestoneKey,
+      title,
+      flowerType,
+      color,
+      date,
+      milestoneLabel,
+      note,
+    },
+    ...existingHerbarium,
+  ];
+}
+
 export function normalizeThemeKey(rawKey) {
   if (ROOM_THEMES[rawKey]) return rawKey;
   if (rawKey === 'light' || rawKey === 'warm-cream') return 'mocha-cream';
@@ -787,6 +854,38 @@ function buildSeedState() {
         },
       },
     },
+    seedlings: [
+      {
+        id: 'seed_sample_1',
+        title: '5-min stretch after lunch',
+        color: 'sage',
+        area: 'Body',
+        checkedDates: [yesterday],
+        createdAt: yesterday,
+      },
+    ],
+    herbarium: [
+      {
+        id: 'herb_sample_1',
+        milestoneKey: 'sample_1',
+        title: 'First 7-day Meditation rhythm',
+        flowerType: 'white-sage',
+        color: 'sage',
+        date: twoDaysAgo,
+        milestoneLabel: '7-day streak',
+        note: 'Kept it down to five slow minutes each morning before opening messages.',
+      },
+      {
+        id: 'herb_sample_2',
+        milestoneKey: 'sample_2',
+        title: 'Four Thousand Weeks',
+        flowerType: 'peach-tulip',
+        color: 'blush',
+        date: yesterday,
+        milestoneLabel: 'Finished book',
+        note: 'A quiet reminder that time feels spacious when we stop rushing every hour.',
+      },
+    ],
   };
 }
 
@@ -801,6 +900,7 @@ function buildEmptyState() {
       roomTheme: 'midnight',
       accentColor: '#6C9BF5',
       meadowSky: 'auto',
+      seasonMode: 'auto',
       readingGoalYear: 12,
       finishedBooksBaseline: 0,
     },
@@ -811,6 +911,8 @@ function buildEmptyState() {
     topThreeByDate: {},
     tasks: [],
     habits: [],
+    seedlings: [],
+    herbarium: [],
     moodByDate: {},
     sleepByDate: {},
     gratitudeByDate: {},
@@ -847,15 +949,18 @@ function loadInitialState() {
         : Array.isArray(parsed.topThree) && parsed.topThree.length > 0
         ? { [todayKey]: parsed.topThree }
         : {};
-    const { topThree: _legacyTopThree, ...restParsed } = parsed;
+      const { topThree: _legacyTopThree, ...restParsed } = parsed;
     return {
       ...empty,
       ...restParsed,
       topThreeByDate,
+      seedlings: Array.isArray(parsed.seedlings) ? parsed.seedlings : [],
+      herbarium: Array.isArray(parsed.herbarium) ? parsed.herbarium : [],
       profile: {
         ...empty.profile,
         ...(parsed.profile || {}),
         roomTheme: normalizeThemeKey(parsed.profile?.roomTheme || empty.profile.roomTheme),
+        seasonMode: parsed.profile?.seasonMode || empty.profile.seasonMode,
       },
       budgets: { ...empty.budgets, ...(parsed.budgets || {}) },
       visionItems: Array.isArray(parsed.visionItems) ? parsed.visionItems : [],
@@ -1208,12 +1313,35 @@ export function BloomProvider({ children }) {
             nextProgress = 0;
           }
 
+          let nextHerbarium = prev.herbarium || [];
+          if (willComplete) {
+            const updatedHabit = nextHabits.find((h) => h.id === id);
+            const rescued = prev.usedDayOffDatesByHabit?.[id] || [];
+            const streakNow = calculateHabitStreak(
+              updatedHabit?.completedDates || [],
+              dateKey,
+              rescued
+            );
+            if (streakNow === 7 || streakNow === 21 || streakNow === 50) {
+              nextHerbarium = maybePressMilestoneSpecimen(nextHerbarium, {
+                milestoneKey: `habit_${id}_${streakNow}`,
+                title: targetHabit.title,
+                flowerType: targetHabit.flowerType || 'cosmos',
+                color: targetHabit.color || 'sage',
+                milestoneLabel: `${streakNow}-day streak`,
+                note: `Kept "${targetHabit.title}" alive for ${streakNow} consecutive days.`,
+                date: dateKey,
+              });
+            }
+          }
+
           return {
             ...prev,
             habits: nextHabits,
             waterByDate: nextWaterByDate,
             goals: nextGoals,
             dayOffBank: { passes: nextPasses, progress: nextProgress },
+            herbarium: nextHerbarium,
           };
         }),
       deleteHabit: (id) =>
@@ -1502,29 +1630,51 @@ export function BloomProvider({ children }) {
           readingList: prev.readingList.map((b) => (b.id === id ? { ...b, ...patch } : b)),
         })),
       updateBookProgress: (id, currentPage) =>
-        setData((prev) => ({
-          ...prev,
-          readingList: prev.readingList.map((b) => {
+        setData((prev) => {
+          let nextHerbarium = prev.herbarium || [];
+          const nextBooks = prev.readingList.map((b) => {
             if (b.id !== id) return b;
             const total = b.totalPages || 250;
             const clamped = Math.max(0, Math.min(total, Number(currentPage) || 0));
             const nextStatus = clamped >= total ? 'finished' : 'reading';
+            if (nextStatus === 'finished' && b.status !== 'finished') {
+              nextHerbarium = maybePressMilestoneSpecimen(nextHerbarium, {
+                milestoneKey: `book_${b.id}`,
+                title: b.title,
+                flowerType: 'peach-tulip',
+                color: 'blush',
+                milestoneLabel: 'Finished book',
+                note: b.notes?.trim() || `Closed the final page of "${b.title}".`,
+              });
+            }
             return { ...b, currentPage: clamped, status: nextStatus };
-          }),
-        })),
+          });
+          return { ...prev, readingList: nextBooks, herbarium: nextHerbarium };
+        }),
       setBookStatus: (id, status) =>
-        setData((prev) => ({
-          ...prev,
-          readingList: prev.readingList.map((b) => {
+        setData((prev) => {
+          let nextHerbarium = prev.herbarium || [];
+          const nextBooks = prev.readingList.map((b) => {
             if (b.id !== id) return b;
             const total = b.totalPages || 250;
+            if (status === 'finished' && b.status !== 'finished') {
+              nextHerbarium = maybePressMilestoneSpecimen(nextHerbarium, {
+                milestoneKey: `book_${b.id}`,
+                title: b.title,
+                flowerType: 'peach-tulip',
+                color: 'blush',
+                milestoneLabel: 'Finished book',
+                note: b.notes?.trim() || `Closed the final page of "${b.title}".`,
+              });
+            }
             return {
               ...b,
               status,
               currentPage: status === 'finished' ? total : status === 'queued' ? 0 : b.currentPage,
             };
-          }),
-        })),
+          });
+          return { ...prev, readingList: nextBooks, herbarium: nextHerbarium };
+        }),
       deleteBook: (id) =>
         setData((prev) => ({
           ...prev,
@@ -1656,24 +1806,155 @@ export function BloomProvider({ children }) {
 
       // Sunday Reset
       saveSundayReset: (weekKey, patch) =>
+        setData((prev) => {
+          const nextEntry = {
+            proudOf: '',
+            letGo: '',
+            nextWeekFocus: '',
+            rituals: {
+              tidySpace: false,
+              reviewCalendar: false,
+              freshSheets: false,
+              planMeals: false,
+            },
+            ...(prev.sundayResets[weekKey] || {}),
+            ...patch,
+          };
+          const rituals = nextEntry.rituals || {};
+          const allRitualsDone =
+            rituals.tidySpace &&
+            rituals.reviewCalendar &&
+            rituals.freshSheets &&
+            rituals.planMeals;
+
+          const nextHerbarium = allRitualsDone
+            ? maybePressMilestoneSpecimen(prev.herbarium || [], {
+                milestoneKey: `sunday_${weekKey}`,
+                title: `Week of ${weekKey}`,
+                flowerType: 'lavender',
+                color: 'lavender',
+                milestoneLabel: 'Sunday Reset',
+                note:
+                  nextEntry.proudOf?.trim() ||
+                  'Closed the week gently with every reset ritual completed.',
+              })
+            : prev.herbarium || [];
+
+          return {
+            ...prev,
+            sundayResets: {
+              ...prev.sundayResets,
+              [weekKey]: nextEntry,
+            },
+            herbarium: nextHerbarium,
+          };
+        }),
+
+      // Seedling Nursery (Low-pressure 3-day habit trials)
+      addSeedling: (title, color = 'sage', area = 'Body') => {
+        const trimmed = title.trim();
+        if (!trimmed) return;
         setData((prev) => ({
           ...prev,
-          sundayResets: {
-            ...prev.sundayResets,
-            [weekKey]: {
-              proudOf: '',
-              letGo: '',
-              nextWeekFocus: '',
-              rituals: {
-                tidySpace: false,
-                reviewCalendar: false,
-                freshSheets: false,
-                planMeals: false,
-              },
-              ...(prev.sundayResets[weekKey] || {}),
-              ...patch,
+          seedlings: [
+            ...(prev.seedlings || []),
+            {
+              id: createId('seed'),
+              title: trimmed,
+              color,
+              area,
+              checkedDates: [],
+              createdAt: getTodayKey(),
             },
-          },
+          ],
+        }));
+      },
+      toggleSeedlingDate: (id, dateKey = getTodayKey()) =>
+        setData((prev) => {
+          const target = (prev.seedlings || []).find((s) => s.id === id);
+          if (!target) return prev;
+          const willCheck = !(target.checkedDates || []).includes(dateKey);
+          const nextSeedlings = (prev.seedlings || []).map((s) => {
+            if (s.id !== id) return s;
+            const dates = s.checkedDates || [];
+            return {
+              ...s,
+              checkedDates: willCheck ? [...dates, dateKey] : dates.filter((d) => d !== dateKey),
+            };
+          });
+          const prevBonusMap = prev.bonusXpByDate || {};
+          const nextBonus = Math.max(0, (prevBonusMap[dateKey] || 0) + (willCheck ? 8 : -8));
+          return {
+            ...prev,
+            seedlings: nextSeedlings,
+            bonusXpByDate: { ...prevBonusMap, [dateKey]: nextBonus },
+          };
+        }),
+      promoteSeedling: (id) =>
+        setData((prev) => {
+          const target = (prev.seedlings || []).find((s) => s.id === id);
+          if (!target) return prev;
+          const promotedHabit = {
+            id: createId('hab'),
+            title: target.title,
+            color: target.color || 'sage',
+            area: target.area || 'Body',
+            flowerType: 'daisy',
+            progressLabel: 'Done',
+            completedDates: target.checkedDates || [],
+          };
+          const nextHerbarium = maybePressMilestoneSpecimen(prev.herbarium || [], {
+            milestoneKey: `seedling_${id}`,
+            title: target.title,
+            flowerType: 'daisy',
+            color: target.color || 'sage',
+            milestoneLabel: 'Seedling sprouted',
+            note: `Completed the gentle 3-day trial and promoted "${target.title}" to the meadow.`,
+          });
+          return {
+            ...prev,
+            seedlings: (prev.seedlings || []).filter((s) => s.id !== id),
+            habits: [...prev.habits, promotedHabit],
+            herbarium: nextHerbarium,
+          };
+        }),
+      deleteSeedling: (id) =>
+        setData((prev) => ({
+          ...prev,
+          seedlings: (prev.seedlings || []).filter((s) => s.id !== id),
+        })),
+
+      // Pressed-Flower Memory Herbarium
+      addHerbariumSpecimen: ({
+        title,
+        flowerType = 'blossom',
+        color = 'blush',
+        date = getTodayKey(),
+        milestoneLabel = 'Pressed keepsake',
+        note = '',
+      }) => {
+        const trimmed = title.trim();
+        if (!trimmed) return;
+        setData((prev) => ({
+          ...prev,
+          herbarium: [
+            {
+              id: createId('herb'),
+              title: trimmed,
+              flowerType,
+              color,
+              date,
+              milestoneLabel: milestoneLabel.trim() || 'Pressed keepsake',
+              note: note.trim(),
+            },
+            ...(prev.herbarium || []),
+          ],
+        }));
+      },
+      deleteHerbariumSpecimen: (id) =>
+        setData((prev) => ({
+          ...prev,
+          herbarium: (prev.herbarium || []).filter((s) => s.id !== id),
         })),
 
       // Forgiving Streaks: Saved Day Off Pass

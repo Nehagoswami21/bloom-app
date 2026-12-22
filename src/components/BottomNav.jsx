@@ -8,6 +8,7 @@ const MORE_SUBTABS = new Set([
   'vision',
   'notes',
   'sunday-reset',
+  'herbarium',
   'areas',
   'settings',
 ]);

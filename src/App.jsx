@@ -29,6 +29,7 @@ import Money from './pages/Money';
 import VisionBoard from './pages/VisionBoard';
 import Notes from './pages/Notes';
 import SundayReset from './pages/SundayReset';
+import Herbarium from './pages/Herbarium';
 import Settings from './pages/Settings';
 
 const MORE_CARDS = [
@@ -37,6 +38,7 @@ const MORE_CARDS = [
   { id: 'vision', title: 'Vision Board', subtitle: 'Polaroids & 2027 dreams', icon: Sparkles, tint: 'text-[#E8B86D]' },
   { id: 'notes', title: 'Notes', subtitle: 'Things worth keeping', icon: StickyNote, tint: 'text-[#89B4FA]' },
   { id: 'sunday-reset', title: 'Sunday Reset', subtitle: 'Weekly review & reflection', icon: SunDim, tint: 'text-[#B89CF5]' },
+  { id: 'herbarium', title: 'Herbarium', subtitle: 'Pressed flowers & keepsakes', icon: Flower2, tint: 'text-[#F2A3B2]' },
   { id: 'areas', title: 'Life Areas', subtitle: 'Body, Mind & Life pillars', icon: Compass, tint: 'text-[#7DD3C0]' },
   { id: 'settings', title: 'Settings', subtitle: 'Themes, water goal & backup', icon: SettingsIcon, tint: 'text-[#9CA3AF]' },
   { id: 'feedback', title: 'Send Feedback', subtitle: 'Share ideas, ratings & bugs', icon: MessageSquareHeart, tint: 'text-[#E58D9D]' },
@@ -225,6 +227,8 @@ function BloomShell() {
         return <Notes />;
       case 'sunday-reset':
         return <SundayReset />;
+      case 'herbarium':
+        return <Herbarium />;
       case 'areas':
         return <AreasView />;
       case 'settings':

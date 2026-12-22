@@ -1,6 +1,50 @@
 import { useEffect, useState } from 'react';
 import { Flame, Moon, Sparkles, Sun, Sunrise, Sunset } from 'lucide-react';
-import { getTodayKey, PASTEL_THEMES, useBloom } from '../../context/BloomContext';
+import {
+  getTodayKey,
+  PASTEL_THEMES,
+  resolveSeason,
+  SEASONS,
+  useBloom,
+} from '../../context/BloomContext';
+
+const SEASON_HILL_OVERRIDES = {
+  spring: null,
+  monsoon: {
+    mountain: '#7BA89C',
+    shoreHill: '#639B73',
+    midHill: '#578F64',
+    fgHill: '#3C6E49',
+  },
+  autumn: {
+    mountain: '#A79982',
+    shoreHill: '#9C8A58',
+    midHill: '#8D7642',
+    fgHill: '#6B552E',
+  },
+  winter: {
+    mountain: '#9EB3C2',
+    shoreHill: '#869FAE',
+    midHill: '#728A98',
+    fgHill: '#526A78',
+  },
+};
+
+const BUTTERFLY_SPOTS = [
+  { x: 245, y: 186, wingA: '#F59E6C', wingB: '#FCD5A8', delay: '0s' },
+  { x: 645, y: 178, wingA: '#7FA8F2', wingB: '#C3DAFD', delay: '1.1s' },
+  { x: 875, y: 188, wingA: '#EC8EA6', wingB: '#F8C9D6', delay: '2.2s' },
+];
+
+const FIREFLY_SPOTS = [
+  { x: 165, y: 215, delay: '0s' },
+  { x: 315, y: 198, delay: '0.8s' },
+  { x: 520, y: 210, delay: '1.6s' },
+  { x: 690, y: 192, delay: '0.4s' },
+  { x: 860, y: 214, delay: '2.1s' },
+  { x: 960, y: 198, delay: '1.2s' },
+  { x: 1055, y: 218, delay: '2.7s' },
+];
 
 const SKY_PRESETS = {
   dawn: {
@@ -407,7 +451,10 @@ export default function MeadowBanner() {
   const savedSky = data.profile?.meadowSky;
   const activeSky =
     savedSky && savedSky !== 'auto' && SKY_PRESETS[savedSky] ? savedSky : getAutoSky();
-  const sky = SKY_PRESETS[activeSky];
+  const baseSky = SKY_PRESETS[activeSky];
+  const activeSeason = resolveSeason(data.profile?.seasonMode);
+  const seasonColors = baseSky.isLightSky ? SEASON_HILL_OVERRIDES[activeSeason] : null;
+  const sky = seasonColors ? { ...baseSky, ...seasonColors } : baseSky;
 
   const greetingWord = getDynamicGreeting(activeSky, savedSky);
   const displayName = data.profile?.name?.trim() || '';
@@ -647,6 +694,28 @@ export default function MeadowBanner() {
           ))}
         </g>
 
+        {/* Monsoon Lake Ripples */}
+        {activeSeason === 'monsoon' && (
+          <g fill="none" stroke="rgba(255,255,255,0.42)" strokeWidth="1.2">
+            {[
+              { x: 250, y: 204, delay: '0s' },
+              { x: 590, y: 214, delay: '1.1s' },
+              { x: 840, y: 206, delay: '2.1s' },
+            ].map((rp, i) => (
+              <g key={i} transform={`translate(${rp.x}, ${rp.y})`}>
+                <ellipse
+                  cx="0"
+                  cy="0"
+                  rx="14"
+                  ry="4"
+                  className="animate-lake-ripple"
+                  style={{ transformOrigin: '0px 0px', animationDelay: rp.delay }}
+                />
+              </g>
+            ))}
+          </g>
+        )}
+
         {/* Small Calm Sailboat on Left-Center Water */}
         <g transform="translate(410, 192)">
           <polygon points="8,0 8,14 19,14" fill="#FFFFFF" />
@@ -677,6 +746,9 @@ export default function MeadowBanner() {
           <rect x="20" y="0" width="4" height="8" fill="#7D5E4F" />
           <rect x="4" y="8" width="26" height="17" rx="1.5" fill="#FAF2E4" />
           <polygon points="1,9 17,-2 33,9" fill="#C9584B" />
+          {activeSeason === 'winter' && (
+            <path d="M 1 9 L 17 -2 L 33 9 L 29 9 L 17 1 L 5 9 Z" fill="#F8FAFC" opacity="0.92" />
+          )}
           <rect
             x="9"
             y="14"
@@ -732,6 +804,128 @@ export default function MeadowBanner() {
           );
         })}
 
+        {/* Seasonal Atmospheric Touches (Raindrops, Drifting Autumn Leaves, Snowflakes, Cherry Petals) */}
+        {activeSeason === 'monsoon' && (
+          <g stroke="rgba(255,255,255,0.34)" strokeWidth="1.2" strokeLinecap="round">
+            {[160, 290, 430, 560, 710, 860, 1010, 1120].map((rx, i) => (
+              <line
+                key={`rain_${rx}`}
+                x1={rx}
+                y1={42 + (i % 3) * 28}
+                x2={rx - 7}
+                y2={62 + (i % 3) * 28}
+                className="animate-rain-streak"
+                style={{ animationDelay: `${(i * 0.23) % 1.4}s` }}
+              />
+            ))}
+          </g>
+        )}
+
+        {activeSeason === 'autumn' && (
+          <g>
+            {[
+              { x: 260, y: 120, fill: '#D96B43', d: '0s' },
+              { x: 520, y: 135, fill: '#E89D45', d: '1.1s' },
+              { x: 810, y: 118, fill: '#C95A3A', d: '2.2s' },
+              { x: 1030, y: 130, fill: '#F2C763', d: '0.6s' },
+            ].map((lf, i) => (
+              <ellipse
+                key={`aut_${i}`}
+                cx={lf.x}
+                cy={lf.y}
+                rx="4.2"
+                ry="2.2"
+                fill={lf.fill}
+                className="animate-petal-float"
+                style={{ animationDelay: lf.d }}
+              />
+            ))}
+          </g>
+        )}
+
+        {activeSeason === 'winter' && (
+          <g fill="#F8FAFC">
+            {[140, 280, 460, 620, 790, 950, 1090].map((sx, i) => (
+              <circle
+                key={`snow_${sx}`}
+                cx={sx}
+                cy={76 + (i % 3) * 26}
+                r={i % 2 === 0 ? 2.2 : 1.6}
+                className="animate-snow-drift"
+                style={{ animationDelay: `${i * 0.65}s` }}
+              />
+            ))}
+          </g>
+        )}
+
+        {activeSeason === 'spring' && (
+          <g>
+            {[
+              { x: 290, y: 148, fill: '#F4A9BC', d: '0s' },
+              { x: 640, y: 140, fill: '#F9D0DC', d: '1.3s' },
+              { x: 910, y: 150, fill: '#FFF4F6', d: '2.4s' },
+            ].map((pt, i) => (
+              <ellipse
+                key={`spr_${i}`}
+                cx={pt.x}
+                cy={pt.y}
+                rx="3.6"
+                ry="1.9"
+                fill={pt.fill}
+                className="animate-petal-float"
+                style={{ animationDelay: pt.d }}
+              />
+            ))}
+          </g>
+        )}
+
+        {/* Pollinator Visits (Butterflies + Honeybee in Daylight when >= 2 habits bloomed) */}
+        {completedCount >= 2 && activeSky !== 'night' && (
+          <g>
+            {BUTTERFLY_SPOTS.slice(0, completedCount >= 4 ? 3 : 2).map((bf, i) => (
+              <g key={`bf_${i}`} transform={`translate(${bf.x}, ${bf.y})`}>
+                <g
+                  className="animate-pollinator-drift"
+                  style={{ animationDelay: bf.delay }}
+                >
+                  <g className="animate-butterfly-wing" style={{ transformOrigin: '0px 0px' }}>
+                    <ellipse cx="-4.5" cy="-2.5" rx="4.6" ry="3.4" transform="rotate(-20 -4.5 -2.5)" fill={bf.wingA} />
+                    <ellipse cx="4.5" cy="-2.5" rx="4.6" ry="3.4" transform="rotate(20 4.5 -2.5)" fill={bf.wingA} />
+                    <ellipse cx="-3.4" cy="2.6" rx="3.2" ry="2.4" transform="rotate(15 -3.4 2.6)" fill={bf.wingB} />
+                    <ellipse cx="3.4" cy="2.6" rx="3.2" ry="2.4" transform="rotate(-15 3.4 2.6)" fill={bf.wingB} />
+                  </g>
+                  <line x1="0" y1="-4.5" x2="0" y2="4.5" stroke="#2D2620" strokeWidth="1.2" strokeLinecap="round" />
+                </g>
+              </g>
+            ))}
+            {completedCount >= 4 && (
+              <g transform="translate(505, 198)">
+                <g className="animate-pollinator-drift" style={{ animationDelay: '1.7s' }}>
+                  <ellipse cx="-2" cy="-3.5" rx="2.8" ry="1.8" fill="rgba(255,255,255,0.75)" className="animate-butterfly-wing" />
+                  <ellipse cx="2" cy="-3.5" rx="2.8" ry="1.8" fill="rgba(255,255,255,0.75)" className="animate-butterfly-wing" />
+                  <ellipse cx="0" cy="0" rx="4" ry="2.7" fill="#F5C443" />
+                  <line x1="-1" y1="-2.4" x2="-1" y2="2.4" stroke="#2E251B" strokeWidth="1.2" />
+                  <line x1="1.3" y1="-2.3" x2="1.3" y2="2.3" stroke="#2E251B" strokeWidth="1.2" />
+                </g>
+              </g>
+            )}
+          </g>
+        )}
+
+        {/* Firefly Evenings (Glowing Fireflies when >= 2 habits bloomed at Sunset or Night) */}
+        {completedCount >= 2 && (activeSky === 'night' || activeSky === 'sunset') && (
+          <g>
+            {FIREFLY_SPOTS.slice(0, completedCount >= 4 ? 7 : 4).map((ff, i) => (
+              <g key={`ff_${i}`} transform={`translate(${ff.x}, ${ff.y})`}>
+                <g className="animate-firefly" style={{ animationDelay: ff.delay }}>
+                  <circle cx="0" cy="0" r="6.5" fill="#FDE68A" opacity="0.26" />
+                  <circle cx="0" cy="0" r="2" fill="#FEF08A" />
+                </g>
+              </g>
+            ))}
+          </g>
+        )}
+
         {/* Night Sparkles */}
         <g
           className="transition-opacity duration-1000"
@@ -769,7 +963,14 @@ export default function MeadowBanner() {
             className="text-xs sm:text-sm font-medium mt-1.5 transition-colors duration-700"
             style={{ color: sky.subColor }}
           >
-            {formattedDate} · {completedCount} of {data.habits.length} in bloom.
+            {formattedDate} · {completedCount} of {data.habits.length} in bloom
+            {completedCount >= 2
+              ? activeSky === 'night' || activeSky === 'sunset'
+                ? ' · fireflies out'
+                : ' · pollinators visiting'
+              : ''}
+            {' · '}
+            {SEASONS[activeSeason]?.label}
           </p>
         </div>
 

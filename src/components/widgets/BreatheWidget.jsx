@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { useBloom } from '../../context/BloomContext';
+import { botanicalAudio, SOUND_SCENES } from '../../utils/botanicalSound';
 
 const DURATIONS = [1, 3, 5, 10];
 const INHALE_SECONDS = 4;
@@ -13,8 +14,21 @@ export default function BreatheWidget() {
   const [running, setRunning] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [completedNow, setCompletedNow] = useState(false);
+  const [soundScene, setSoundScene] = useState('rain');
 
   const totalSeconds = minutes * 60;
+
+  useEffect(() => {
+    if (running && soundScene !== 'off') {
+      botanicalAudio.start(soundScene);
+    } else {
+      botanicalAudio.stop();
+    }
+  }, [running, soundScene]);
+
+  useEffect(() => {
+    return () => botanicalAudio.stop(true);
+  }, []);
 
   useEffect(() => {
     if (!running) return undefined;
@@ -52,10 +66,17 @@ export default function BreatheWidget() {
     if (elapsed >= totalSeconds) {
       setElapsed(0);
       setCompletedNow(false);
+      if (soundScene !== 'off') botanicalAudio.start(soundScene);
       setRunning(true);
     } else {
+      const nextRunning = !running;
       setCompletedNow(false);
-      setRunning((r) => !r);
+      if (nextRunning && soundScene !== 'off') {
+        botanicalAudio.start(soundScene);
+      } else {
+        botanicalAudio.stop();
+      }
+      setRunning(nextRunning);
     }
   };
 
@@ -144,28 +165,53 @@ export default function BreatheWidget() {
         )}
       </div>
 
-      {/* Bottom Centered Horizontal Duration Pills */}
-      <div className="flex items-center justify-center gap-2 flex-wrap">
-        {DURATIONS.map((m) => {
-          const isSelected = minutes === m;
-          return (
-            <button
-              key={m}
-              type="button"
-              onClick={() => handleSelectDuration(m)}
-              style={
-                isSelected
-                  ? { backgroundColor: '#FFFFFF', color: '#1B2428' }
-                  : undefined
-              }
-              className={`min-h-[34px] px-3.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                isSelected ? 'shadow-xs' : 'breathe-pill-inactive'
-              }`}
-            >
-              {m} min
-            </button>
-          );
-        })}
+      {/* Bottom Duration & Zero-Asset Ambient Soundscape Controls */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-center gap-2 flex-wrap">
+          {DURATIONS.map((m) => {
+            const isSelected = minutes === m;
+            return (
+              <button
+                key={m}
+                type="button"
+                onClick={() => handleSelectDuration(m)}
+                style={
+                  isSelected
+                    ? { backgroundColor: '#FFFFFF', color: '#1B2428' }
+                    : undefined
+                }
+                className={`min-h-[34px] px-3.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                  isSelected ? 'shadow-xs' : 'breathe-pill-inactive'
+                }`}
+              >
+                {m} min
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center justify-center gap-1.5 flex-wrap pt-0.5">
+          <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider breathe-card-muted mr-1">
+            {soundScene === 'off' ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
+          </span>
+          {SOUND_SCENES.map((scene) => {
+            const active = soundScene === scene.id;
+            return (
+              <button
+                key={scene.id}
+                type="button"
+                onClick={() => setSoundScene(scene.id)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-white/25 font-semibold'
+                    : 'breathe-pill-inactive opacity-85 hover:opacity-100'
+                }`}
+              >
+                {scene.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

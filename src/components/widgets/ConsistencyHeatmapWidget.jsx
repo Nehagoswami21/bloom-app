@@ -28,6 +28,13 @@ export default function ConsistencyHeatmapWidget() {
       }
     }
 
+    // 1b. Active 3-day seedlings
+    for (const seed of data.seedlings || []) {
+      for (const d of seed.checkedDates || []) {
+        bump(d, 1);
+      }
+    }
+
     // 2. Hydration days (counts directly when no Drink Water habit already scored that day)
     const waterGoal = data.profile?.dailyWaterGoal || 8;
     for (const [d, glasses] of Object.entries(data.waterByDate || {})) {
@@ -88,6 +95,7 @@ export default function ConsistencyHeatmapWidget() {
     };
   }, [
     data.habits,
+    data.seedlings,
     data.waterByDate,
     data.moodByDate,
     data.sleepByDate,

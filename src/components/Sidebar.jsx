@@ -5,6 +5,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Compass,
+  Flower2,
   LayoutGrid,
   MessageSquareHeart,
   Palette,
@@ -29,6 +30,7 @@ export const SIDEBAR_ITEMS = [
   { id: 'vision', label: 'Vision Board', ariaLabel: 'Vision Board', icon: Sparkles },
   { id: 'notes', label: 'Notes', ariaLabel: 'Notes', icon: StickyNote },
   { id: 'sunday-reset', label: 'Sunday Reset', ariaLabel: 'Sunday Reset', icon: SunDim },
+  { id: 'herbarium', label: 'Herbarium', ariaLabel: 'Pressed Herbarium', icon: Flower2 },
   { id: 'areas', label: 'Areas', ariaLabel: 'Life Areas', icon: Compass },
 ];
 

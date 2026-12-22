@@ -215,5 +215,61 @@ export function analyzeDiaryDay({
     whatStoodOut,
     whatCouldHaveHelped,
     gentleNextStep,
+    botanicalRitual: pickBotanicalRitual({
+      themes,
+      mood,
+      lowSleep,
+      isHeavyMood,
+      isBrightMood,
+    }),
+  };
+}
+
+function pickBotanicalRitual({ themes, mood, lowSleep, isHeavyMood, isBrightMood }) {
+  if (themes.has('selfCriticism')) {
+    return {
+      name: 'Lavender Mercy',
+      latin: 'Lavandula angustifolia',
+      cue: 'Rest one palm gently over your heart for ten seconds and let "good enough for today" be a complete sentence.',
+      accent: '#9B8CE0',
+    };
+  }
+  if (lowSleep || themes.has('exhaustion')) {
+    return {
+      name: 'Chamomile & Early Dusk',
+      latin: 'Matricaria chamomilla',
+      cue: 'Sip warm water or caffeine-free chamomile tea, drop your shoulders 2 cm, and treat tonight as gentle recovery.',
+      accent: '#E8B86D',
+    };
+  }
+  if (themes.has('overwhelm')) {
+    return {
+      name: 'Peppermint Clear-Air',
+      latin: 'Mentha piperita',
+      cue: 'Splash cool water on your wrists, inhale for 4 seconds, exhale for 6, and write only one priority for tomorrow.',
+      accent: '#6CC4A1',
+    };
+  }
+  if (isHeavyMood || themes.has('sadness') || mood === 'Low') {
+    return {
+      name: 'Rosehip & Window Light',
+      latin: 'Rosa canina',
+      cue: 'Sit near a window or step outside for two quiet minutes, or send one small unhurried hello to someone safe.',
+      accent: '#E58D9D',
+    };
+  }
+  if (isBrightMood || themes.has('joy')) {
+    return {
+      name: 'Jasmine Savoring',
+      latin: 'Jasminum officinale',
+      cue: 'Pause for 30 quiet seconds before moving on — let the lightness of today sink in instead of rushing past it.',
+      accent: '#7EC89B',
+    };
+  }
+  return {
+    name: 'Green Tea Cadence',
+    latin: 'Camellia sinensis',
+    cue: 'Tidy one small corner within arm’s reach tonight so tomorrow morning greets you with open space.',
+    accent: '#74B2D8',
   };
 }

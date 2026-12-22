@@ -1,5 +1,60 @@
 import { Flame, Snowflake } from 'lucide-react';
-import { useBloom } from '../../context/BloomContext';
+import { resolveSeason, SEASONS, useBloom } from '../../context/BloomContext';
+
+const SEASON_CANOPY_COLORS = {
+  spring: {
+    leafDark: '#4C8C5D',
+    leafLight: '#6EB080',
+    primary: '#F4A9BC',
+    secondary: '#F9D0DC',
+    highlight: '#FFF4F6',
+    hillOuter: '#A8D5AE',
+    hillInner: '#72B87A',
+    barFrom: '#4C8C5D',
+    barTo: '#6EB080',
+  },
+  monsoon: {
+    leafDark: '#2A6B46',
+    leafLight: '#49986A',
+    primary: '#5BAE7D',
+    secondary: '#87CFA2',
+    highlight: '#DCF3E4',
+    hillOuter: '#84BE96',
+    hillInner: '#4F9768',
+    barFrom: '#2F7D53',
+    barTo: '#5BAE7D',
+  },
+  autumn: {
+    leafDark: '#9A4B2E',
+    leafLight: '#C8783D',
+    primary: '#DF7A4B',
+    secondary: '#EEAC56',
+    highlight: '#F8D482',
+    hillOuter: '#C9B387',
+    hillInner: '#9D834E',
+    barFrom: '#B85A34',
+    barTo: '#E89D45',
+  },
+  winter: {
+    leafDark: '#4A6E6B',
+    leafLight: '#739B97',
+    primary: '#97B8C4',
+    secondary: '#C7DCE6',
+    highlight: '#F4FAFD',
+    hillOuter: '#C5D8E2',
+    hillInner: '#9BB5C4',
+    barFrom: '#58828E',
+    barTo: '#8CB6C7',
+  },
+};
+
+function mapCanopyColor(originalFill, palette) {
+  if (originalFill === '#4C8C5D') return palette.leafDark;
+  if (originalFill === '#6EB080') return palette.leafLight;
+  if (originalFill === '#F4A9BC') return palette.primary;
+  if (originalFill === '#F9D0DC') return palette.secondary;
+  return palette.highlight;
+}
 
 // 100 matte, small tilted ellipses forming a puffy, asymmetric watercolor cherry blossom dome:
 // ~40% Blush pink (#F4A9BC), ~25% Soft petal pink (#F9D0DC),
@@ -122,7 +177,7 @@ function getNextStageName(level) {
 }
 
 export default function ForestWidget() {
-  const { forestStats } = useBloom();
+  const { data, forestStats } = useBloom();
   const {
     totalXp,
     todayXp,
@@ -133,6 +188,10 @@ export default function ForestWidget() {
     bestStreak,
     dayOffPasses,
   } = forestStats;
+
+  const activeSeason = resolveSeason(data.profile?.seasonMode);
+  const seasonMeta = SEASONS[activeSeason] || SEASONS.spring;
+  const palette = SEASON_CANOPY_COLORS[activeSeason] || SEASON_CANOPY_COLORS.spring;
 
   const xpPercent = Math.round((xpIntoLevel / xpPerLevel) * 100);
   const nextStage = getNextStageName(level);
@@ -145,9 +204,20 @@ export default function ForestWidget() {
       {/* Header Row */}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-serif text-2xl sm:text-[26px] font-medium leading-tight">
-            Forest
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="font-serif text-2xl sm:text-[26px] font-medium leading-tight">
+              Forest
+            </h2>
+            <span
+              className="px-2 py-0.5 rounded-full text-[10px] font-semibold border"
+              style={{
+                borderColor: `${palette.primary}55`,
+                backgroundColor: `${palette.primary}20`,
+              }}
+            >
+              {seasonMeta.label}
+            </span>
+          </div>
           <p className="text-xs sm:text-sm forest-card-muted mt-1">
             Level {level}, {xpToNext} XP until {nextStage}
           </p>
@@ -179,9 +249,9 @@ export default function ForestWidget() {
           role="img"
           aria-label={`Rounded matte watercolor cherry blossom tree at level ${level} with ${totalXp} total XP`}
         >
-          {/* Base Grass Hill: Two flat matte overlapping ovals (#A8D5AE shadow + #72B87A top mound) */}
-          <ellipse cx="180" cy="291" rx="126" ry="18" fill="#A8D5AE" />
-          <ellipse cx="180" cy="285" rx="92" ry="13" fill="#72B87A" />
+          {/* Base Grass Hill */}
+          <ellipse cx="180" cy="291" rx="126" ry="18" fill={palette.hillOuter} />
+          <ellipse cx="180" cy="285" rx="92" ry="13" fill={palette.hillInner} />
 
           {/* Matte Warm Brown Trunk & Twisting Branches (#7A5B47, cubic/quadratic Bezier curves only) */}
           <g>
@@ -219,7 +289,7 @@ export default function ForestWidget() {
             </g>
           </g>
 
-          {/* 100 Matte Tilted Watercolor Canopy Ellipses (no glow, no blur) */}
+          {/* 100 Matte Tilted Seasonal Watercolor Canopy Ellipses (no glow, no blur) */}
           <g>
             {WATERCOLOR_CANOPY.map((p, idx) => (
               <ellipse
@@ -229,17 +299,17 @@ export default function ForestWidget() {
                 rx={p.rx}
                 ry={p.ry}
                 transform={`rotate(${p.rot} ${p.cx} ${p.cy})`}
-                fill={p.fill}
+                fill={mapCanopyColor(p.fill, palette)}
                 opacity={p.op}
               />
             ))}
           </g>
 
-          {/* Scattered matte petals resting on grass & drifting lightly */}
+          {/* Scattered seasonal petals/leaves/snow resting on grass & drifting lightly */}
           <g opacity="0.92">
-            <ellipse cx="128" cy="283" rx="3.4" ry="1.8" transform="rotate(-14 128 283)" fill="#F4A9BC" />
-            <ellipse cx="234" cy="285" rx="3.2" ry="1.7" transform="rotate(18 234 285)" fill="#F9D0DC" />
-            <ellipse cx="208" cy="279" rx="2.8" ry="1.5" transform="rotate(-20 208 279)" fill="#FFF4F6" />
+            <ellipse cx="128" cy="283" rx="3.4" ry="1.8" transform="rotate(-14 128 283)" fill={palette.primary} />
+            <ellipse cx="234" cy="285" rx="3.2" ry="1.7" transform="rotate(18 234 285)" fill={palette.secondary} />
+            <ellipse cx="208" cy="279" rx="2.8" ry="1.5" transform="rotate(-20 208 279)" fill={palette.highlight} />
           </g>
 
           <g>
@@ -248,7 +318,7 @@ export default function ForestWidget() {
               cy="192"
               rx="3.3"
               ry="1.8"
-              fill="#F4A9BC"
+              fill={palette.primary}
               className="animate-petal-float"
             />
             <ellipse
@@ -256,7 +326,7 @@ export default function ForestWidget() {
               cy="188"
               rx="3"
               ry="1.7"
-              fill="#F9D0DC"
+              fill={palette.secondary}
               className="animate-petal-float"
               style={{ animationDelay: '1.6s' }}
             />
@@ -268,8 +338,11 @@ export default function ForestWidget() {
       <div className="space-y-2 pt-1">
         <div className="forest-progress-track h-2 w-full rounded-full overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#4C8C5D] to-[#6EB080] transition-all duration-500"
-            style={{ width: `${xpPercent}%` }}
+            className="h-full rounded-full transition-all duration-500"
+            style={{
+              width: `${xpPercent}%`,
+              background: `linear-gradient(90deg, ${palette.barFrom} 0%, ${palette.barTo} 100%)`,
+            }}
           />
         </div>
         <div className="flex items-center justify-between text-xs font-medium forest-card-muted">

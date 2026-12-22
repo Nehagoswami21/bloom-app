@@ -10,7 +10,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { normalizeThemeKey, ROOM_THEMES, useBloom } from '../context/BloomContext';
+import { normalizeThemeKey, resolveSeason, ROOM_THEMES, SEASONS, useBloom } from '../context/BloomContext';
 
 const ACCENT_PRESETS = [
   '#5F7F66',
@@ -238,6 +238,46 @@ export default function Settings({ onOpenFeedback }) {
                 className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0"
               />
             </label>
+          </div>
+        </div>
+
+        {/* Meadow & Forest Seasonal Edition Picker */}
+        <div className="pt-4 border-t border-[#2A2D35] space-y-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+              Botanical Season ({SEASONS[resolveSeason(data.profile?.seasonMode)]?.label})
+            </p>
+            <p className="text-xs text-[#6B7280] mt-0.5">
+              Changes your Meadow weather &amp; Forest canopy palette
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {Object.values(SEASONS).map((season) => {
+              const currentMode = data.profile?.seasonMode || 'auto';
+              const selected = currentMode === season.id;
+              return (
+                <button
+                  key={season.id}
+                  type="button"
+                  onClick={() => updateProfile({ seasonMode: season.id })}
+                  className={`rounded-xl px-3 py-2.5 border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                    selected
+                      ? 'bg-[#141518] border-[#6C9BF5] ring-1 ring-[#6C9BF5]/40'
+                      : 'bg-[#141518]/60 border-[#2A2D35] hover:border-[#3A3F4B]'
+                  }`}
+                >
+                  <span
+                    className="w-3.5 h-3.5 rounded-full shrink-0"
+                    style={{ backgroundColor: season.swatch }}
+                  />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#F3F4F6] truncate">{season.label}</p>
+                    <p className="text-[10px] text-[#9CA3AF] truncate">{season.subtitle}</p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>

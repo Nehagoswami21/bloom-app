@@ -486,6 +486,107 @@
   }
 }
 
+@keyframes butterflyFlutter {
+  0%, 100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.32);
+  }
+}
+
+@keyframes pollinatorDrift {
+  0%, 100% {
+    transform: translate(0px, 0px);
+  }
+  33% {
+    transform: translate(7px, -6px);
+  }
+  66% {
+    transform: translate(-5px, -3px);
+  }
+}
+
+@keyframes fireflyPulse {
+  0%, 100% {
+    opacity: 0.25;
+    transform: translate(0px, 0px) scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(5px, -8px) scale(1.18);
+  }
+}
+
+@keyframes rainStreak {
+  0% {
+    opacity: 0;
+    transform: translate(12px, -36px);
+  }
+  25% {
+    opacity: 0.45;
+  }
+  85% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-16px, 68px);
+  }
+}
+
+@keyframes snowDrift {
+  0% {
+    opacity: 0;
+    transform: translate(0px, -18px);
+  }
+  20% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.78;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(12px, 56px);
+  }
+}
+
+@keyframes lakeRipple {
+  0% {
+    opacity: 0.52;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+.animate-butterfly-wing {
+  animation: butterflyFlutter 0.36s ease-in-out infinite;
+}
+
+.animate-pollinator-drift {
+  animation: pollinatorDrift 5.4s ease-in-out infinite;
+}
+
+.animate-firefly {
+  animation: fireflyPulse 3.6s ease-in-out infinite;
+}
+
+.animate-rain-streak {
+  animation: rainStreak 1.5s linear infinite;
+}
+
+.animate-snow-drift {
+  animation: snowDrift 4.8s linear infinite;
+}
+
+.animate-lake-ripple {
+  animation: lakeRipple 3.2s ease-out infinite;
+}
+
 .animate-bloom-pop {
   animation: bloomPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

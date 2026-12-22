@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BookOpen, Feather, HeartHandshake, Search, Sparkles, Sun, Trash2 } from 'lucide-react';
+import { BookOpen, Coffee, Feather, HeartHandshake, Search, Sparkles, Sun, Trash2 } from 'lucide-react';
 import { formatDateKey, getTodayKey, useBloom } from '../context/BloomContext';
 import { analyzeDiaryDay } from '../utils/diaryCompanion';
 
@@ -357,6 +357,37 @@ export default function Journal() {
             </p>
           </article>
         </div>
+
+        {/* Daily Botanical Tea & Ritual Pairing */}
+        {companionNote.botanicalRitual && (
+          <div className="rounded-2xl bg-[#141518] border border-[#2A2D35] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-start sm:items-center gap-3 min-w-0">
+              <span
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
+                style={{
+                  backgroundColor: `${companionNote.botanicalRitual.accent}1A`,
+                  borderColor: `${companionNote.botanicalRitual.accent}40`,
+                  color: companionNote.botanicalRitual.accent,
+                }}
+              >
+                <Coffee className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <span className="text-xs font-semibold text-[#F3F4F6]">
+                    Botanical Pairing: {companionNote.botanicalRitual.name}
+                  </span>
+                  <span className="text-[11px] italic font-serif text-[#9CA3AF]">
+                    {companionNote.botanicalRitual.latin}
+                  </span>
+                </div>
+                <p className="text-xs text-[#D1D5DB] mt-0.5 leading-relaxed">
+                  {companionNote.botanicalRitual.cue}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Past Reflections */}
