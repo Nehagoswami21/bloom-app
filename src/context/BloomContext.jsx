@@ -5,7 +5,46 @@ const STORAGE_KEY = 'bloom_dashboard_state_v6';
 const PROFILES_STORAGE_KEY = 'bloom_profiles_v1';
 const ACTIVE_PROFILE_KEY = 'bloom_active_profile_v1';
 const PROFILE_PINS_KEY = 'bloom_profile_pins_v1';
+const PROFILE_RECOVERY_KEY = 'bloom_profile_recovery_v1';
 export const CREATOR_PROFILE_KEY = 'neha';
+
+export const RECOVERY_QUESTIONS = {
+  work: [
+    'What was your first company, workplace, or internship?',
+    'Who is a favorite coworker or mentor you remember well?',
+    'What is your go-to weekend spot or coffee place?',
+    'What was the first thing you bought with your salary?',
+  ],
+  personal: [
+    'What was your childhood nickname or pet’s name?',
+    'Which city or place feels most like home to you?',
+    'What is your all-time comfort food or tea?',
+    'Who is a favorite school teacher or close friend?',
+  ],
+};
+
+function loadRecoveryMap() {
+  try {
+    const raw = localStorage.getItem(PROFILE_RECOVERY_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveRecoveryMap(map) {
+  try {
+    localStorage.setItem(PROFILE_RECOVERY_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function normalizeAnswer(ans = '') {
+  return String(ans).trim().toLowerCase().replace(/\s+/g, ' ');
+}
 
 export function normalizeProfileKey(name = '') {
   return String(name).trim().toLowerCase().replace(/\s+/g, ' ');
@@ -1245,14 +1284,82 @@ export function BloomProvider({ children }) {
     () => ({
       getProfileLockState: (rawName) => {
         const key = normalizeProfileKey(rawName);
-        if (!key) return { exists: false, isCreator: false, hasPin: false };
+        if (!key) return { exists: false, isCreator: false, hasPin: false, hasRecovery: false };
         const profiles = loadProfilesMap();
         const pins = loadPinsMap();
+        const recovery = loadRecoveryMap();
         return {
           exists: Boolean(profiles[key]),
           isCreator: key === CREATOR_PROFILE_KEY,
           hasPin: Boolean(pins[key]),
+          hasRecovery: Array.isArray(recovery[key]) && recovery[key].length > 0,
         };
+      },
+      getRecoveryQuestions: (rawName) => {
+        const key = normalizeProfileKey(rawName);
+        if (!key) return [];
+        const items = loadRecoveryMap()[key];
+        return Array.isArray(items) ? items.map((i) => i.question) : [];
+      },
+      saveRecoveryQuestions: async (items = []) => {
+        const key = prevProfileKeyRef.current;
+        if (!key) return { ok: false, error: 'No active profile.' };
+        const cleaned = items
+          .map((it) => ({
+            question: String(it.question || '').trim(),
+            answer: normalizeAnswer(it.answer),
+          }))
+          .filter((it) => it.question && it.answer.length >= 2);
+        if (cleaned.length < 2) {
+          return { ok: false, error: 'Please answer both recovery questions (2+ characters each).' };
+        }
+        const hashed = [];
+        for (let i = 0; i < cleaned.length; i += 1) {
+          hashed.push({
+            question: cleaned[i].question,
+            answerHash: await hashProfilePin(cleaned[i].answer, `${key}:q${i}`),
+          });
+        }
+        const recovery = loadRecoveryMap();
+        recovery[key] = hashed;
+        saveRecoveryMap(recovery);
+        return { ok: true };
+      },
+      recoverProfileWithAnswers: async (rawName, answers = [], newPin = '') => {
+        const trimmed = String(rawName || '').trim();
+        const key = normalizeProfileKey(trimmed);
+        const recovery = loadRecoveryMap()[key];
+        if (!Array.isArray(recovery) || recovery.length === 0) {
+          return { ok: false, error: 'No recovery questions were set for this profile yet.' };
+        }
+        const cleanPin = String(newPin || '').trim();
+        if (cleanPin.length < 4) {
+          return { ok: false, error: 'New PIN must be at least 4 characters.' };
+        }
+        for (let i = 0; i < recovery.length; i += 1) {
+          const normalized = normalizeAnswer(answers[i] || '');
+          const attemptHash = await hashProfilePin(normalized, `${key}:q${i}`);
+          if (attemptHash !== recovery[i].answerHash) {
+            return { ok: false, error: 'One or more recovery answers did not match.' };
+          }
+        }
+        const pins = loadPinsMap();
+        pins[key] = await hashProfilePin(cleanPin, key);
+        savePinsMap(pins);
+
+        const profiles = loadProfilesMap();
+        skipRenameCleanupRef.current = true;
+        navStackRef.current = ['today'];
+        setNavStack(['today']);
+        if (profiles[key]) {
+          const restored = sanitizeUserState(profiles[key]);
+          setData({ ...restored, profile: { ...restored.profile, name: trimmed } });
+        } else {
+          const fresh = buildEmptyState();
+          fresh.profile.name = trimmed;
+          setData(fresh);
+        }
+        return { ok: true };
       },
       enterUserProfile: async (rawName, options = {}) => {
         const trimmed = String(rawName || '').trim();
@@ -1294,6 +1401,26 @@ export function BloomProvider({ children }) {
           }
           pins[key] = await hashProfilePin(providedPin, key);
           savePinsMap(pins);
+          if (Array.isArray(options.recoveryItems) && options.recoveryItems.length >= 2) {
+            const valid = options.recoveryItems
+              .map((it) => ({
+                question: String(it.question || '').trim(),
+                answer: normalizeAnswer(it.answer),
+              }))
+              .filter((it) => it.question && it.answer.length >= 2);
+            if (valid.length >= 2) {
+              const hashed = [];
+              for (let i = 0; i < valid.length; i += 1) {
+                hashed.push({
+                  question: valid[i].question,
+                  answerHash: await hashProfilePin(valid[i].answer, `${key}:q${i}`),
+                });
+              }
+              const recovery = loadRecoveryMap();
+              recovery[key] = hashed;
+              saveRecoveryMap(recovery);
+            }
+          }
         }
 
         skipRenameCleanupRef.current = true;

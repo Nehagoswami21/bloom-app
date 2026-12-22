@@ -14,7 +14,14 @@ import {
   Upload,
   UserRoundPlus,
 } from 'lucide-react';
-import { normalizeThemeKey, resolveSeason, ROOM_THEMES, SEASONS, useBloom } from '../context/BloomContext';
+import {
+  normalizeThemeKey,
+  RECOVERY_QUESTIONS,
+  resolveSeason,
+  ROOM_THEMES,
+  SEASONS,
+  useBloom,
+} from '../context/BloomContext';
 
 const ACCENT_PRESETS = [
   '#5F7F66',
@@ -33,6 +40,7 @@ export default function Settings({ onOpenFeedback }) {
     setProfilePin,
     removeProfilePin,
     hasProfilePin,
+    saveRecoveryQuestions,
     importAllData,
     resetToSample,
     clearAllData,
@@ -48,7 +56,14 @@ export default function Settings({ onOpenFeedback }) {
   const [newPin, setNewPin] = useState('');
   const [currentPin, setCurrentPin] = useState('');
   const [pinNotice, setPinNotice] = useState('');
+  const [recA1, setRecA1] = useState('');
+  const [recA2, setRecA2] = useState('');
+  const [recNotice, setRecNotice] = useState('');
   const profileLocked = hasProfilePin(data.profile?.name);
+  const recoveryPool =
+    data.profile?.accountType === 'work'
+      ? RECOVERY_QUESTIONS.work
+      : RECOVERY_QUESTIONS.personal;
 
   const fileInputRef = useRef(null);
 
@@ -472,6 +487,53 @@ export default function Settings({ onOpenFeedback }) {
                 </div>
               )}
               {pinNotice && <p className="text-xs text-[#54735B] font-medium">{pinNotice}</p>}
+
+              {/* Recovery Questions (tailored to Working Pro or At Home) */}
+              <div className="pt-3 border-t border-[#E6DFD3]/70 space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#7B7063]">
+                  Forgot-PIN Recovery Questions ({data.profile?.accountType === 'work' ? 'Work' : 'Personal'})
+                </p>
+                <label className="block space-y-1">
+                  <span className="text-[11px] text-[#7B7063]">{recoveryPool[0]}</span>
+                  <input
+                    type="text"
+                    value={recA1}
+                    onChange={(e) => setRecA1(e.target.value)}
+                    placeholder="Your answer..."
+                    className="w-full min-h-[38px] px-3 rounded-xl bg-[#FAF8F5] border border-[#E6DFD3] text-xs text-[#2F2A25]"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-[11px] text-[#7B7063]">{recoveryPool[1]}</span>
+                  <input
+                    type="text"
+                    value={recA2}
+                    onChange={(e) => setRecA2(e.target.value)}
+                    placeholder="Your answer..."
+                    className="w-full min-h-[38px] px-3 rounded-xl bg-[#FAF8F5] border border-[#E6DFD3] text-xs text-[#2F2A25]"
+                  />
+                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-[#54735B] font-medium">{recNotice}</span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await saveRecoveryQuestions([
+                        { question: recoveryPool[0], answer: recA1 },
+                        { question: recoveryPool[1], answer: recA2 },
+                      ]);
+                      setRecNotice(res.ok ? 'Recovery questions saved ✓' : res.error);
+                      if (res.ok) {
+                        setRecA1('');
+                        setRecA2('');
+                      }
+                    }}
+                    className="min-h-[36px] px-3.5 rounded-xl bg-[#2F2A25] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Save Recovery Questions
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </form>
