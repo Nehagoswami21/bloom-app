@@ -1,6 +1,7 @@
 import {
   BookMarked,
   BookOpen,
+  Briefcase,
   CalendarDays,
   ChevronsLeft,
   ChevronsRight,
@@ -31,6 +32,7 @@ export const SIDEBAR_ITEMS = [
   { id: 'vision', label: 'Vision Board', ariaLabel: 'Vision Board', icon: Sparkles },
   { id: 'notes', label: 'Notes', ariaLabel: 'Notes', icon: StickyNote },
   { id: 'sunday-reset', label: 'Sunday Reset', ariaLabel: 'Sunday Reset', icon: SunDim },
+  { id: 'work', label: 'Work Hub', ariaLabel: 'Work Hub', icon: Briefcase },
   { id: 'herbarium', label: 'Herbarium', ariaLabel: 'Pressed Herbarium', icon: Flower2 },
   { id: 'areas', label: 'Areas', ariaLabel: 'Life Areas', icon: Compass },
 ];

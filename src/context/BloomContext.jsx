@@ -4,9 +4,54 @@ import { Capacitor } from '@capacitor/core';
 const STORAGE_KEY = 'bloom_dashboard_state_v6';
 const PROFILES_STORAGE_KEY = 'bloom_profiles_v1';
 const ACTIVE_PROFILE_KEY = 'bloom_active_profile_v1';
+const PROFILE_PINS_KEY = 'bloom_profile_pins_v1';
+export const CREATOR_PROFILE_KEY = 'neha';
 
 export function normalizeProfileKey(name = '') {
   return String(name).trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+export function isCreatorProfileName(name = '') {
+  return normalizeProfileKey(name) === CREATOR_PROFILE_KEY;
+}
+
+function loadPinsMap() {
+  try {
+    const raw = localStorage.getItem(PROFILE_PINS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function savePinsMap(map) {
+  try {
+    localStorage.setItem(PROFILE_PINS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+async function hashProfilePin(pin, profileKey) {
+  const input = `bloom_pin_v1:${profileKey}:${String(pin).trim()}`;
+  if (typeof crypto !== 'undefined' && crypto.subtle?.digest) {
+    const bytes = new TextEncoder().encode(input);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  // Lightweight fallback hash for older non-secure WebViews
+  let h1 = 0xdeadbeef ^ input.length;
+  let h2 = 0x41c6ce57 ^ input.length;
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
 }
 
 function loadProfilesMap() {
@@ -135,6 +180,19 @@ export const ROOM_THEMES = {
     muted: '#94A3B8',
     accent: '#6C9BF5',
     isDark: true,
+  },
+  'studio-desk': {
+    label: 'Studio Desk',
+    subtitle: 'Focused workday',
+    bg: '#F3F6FA',
+    sidebar: '#E8EEF5',
+    surface: '#FFFFFF',
+    surfaceAlt: '#EDF2F7',
+    border: '#D5DEE8',
+    text: '#1E293B',
+    muted: '#64748B',
+    accent: '#3B6FD4',
+    isDark: false,
   },
 };
 
@@ -918,6 +976,7 @@ function buildEmptyState() {
   return {
     profile: {
       name: '',
+      accountType: 'personal', // 'personal' | 'work'
       dailyIntention: '',
       focusMinutes: 25,
       dailyWaterGoal: 8,
@@ -928,6 +987,12 @@ function buildEmptyState() {
       seasonMode: 'spring',
       readingGoalYear: 12,
       finishedBooksBaseline: 0,
+    },
+    work: {
+      monthlyWfhAllowance: 8,
+      yearlyLeaveAllowance: 18,
+      attendanceByDate: {},
+      weekendPlans: [],
     },
     usedDayOffDatesByHabit: {},
     dayOffBank: { passes: 0, progress: 0 },
@@ -981,8 +1046,18 @@ function sanitizeUserState(parsed) {
     profile: {
       ...empty.profile,
       ...(parsed.profile || {}),
+      accountType: parsed.profile?.accountType === 'work' ? 'work' : 'personal',
       roomTheme: normalizeThemeKey(parsed.profile?.roomTheme || empty.profile.roomTheme),
       seasonMode: parsed.profile?.seasonMode || empty.profile.seasonMode,
+    },
+    work: {
+      ...empty.work,
+      ...(parsed.work || {}),
+      attendanceByDate:
+        parsed.work?.attendanceByDate && typeof parsed.work.attendanceByDate === 'object'
+          ? parsed.work.attendanceByDate
+          : {},
+      weekendPlans: Array.isArray(parsed.work?.weekendPlans) ? parsed.work.weekendPlans : [],
     },
     budgets: { ...empty.budgets, ...(parsed.budgets || {}) },
     visionItems: Array.isArray(parsed.visionItems) ? parsed.visionItems : [],
@@ -1167,12 +1242,59 @@ export function BloomProvider({ children }) {
 
   const actions = useMemo(
     () => ({
-      enterUserProfile: (rawName) => {
+      getProfileLockState: (rawName) => {
+        const key = normalizeProfileKey(rawName);
+        if (!key) return { exists: false, isCreator: false, hasPin: false };
+        const profiles = loadProfilesMap();
+        const pins = loadPinsMap();
+        return {
+          exists: Boolean(profiles[key]),
+          isCreator: key === CREATOR_PROFILE_KEY,
+          hasPin: Boolean(pins[key]),
+        };
+      },
+      enterUserProfile: async (rawName, options = {}) => {
         const trimmed = String(rawName || '').trim();
-        if (!trimmed) return { returning: false };
+        if (!trimmed) return { ok: false, error: 'Please enter your name.' };
         const key = normalizeProfileKey(trimmed);
         const profiles = loadProfilesMap();
+        const pins = loadPinsMap();
         const existing = profiles[key];
+        const isCreator = key === CREATOR_PROFILE_KEY;
+        const storedHash = pins[key];
+        const providedPin = String(options.pin || '').trim();
+
+        // Creator ("Neha") must ALWAYS have a PIN set on first setup or matched when locked
+        if (storedHash) {
+          if (!providedPin) {
+            return {
+              ok: false,
+              needsPin: 'unlock',
+              error: `Enter the private PIN to unlock ${trimmed}.`,
+            };
+          }
+          const attemptHash = await hashProfilePin(providedPin, key);
+          if (attemptHash !== storedHash) {
+            return {
+              ok: false,
+              needsPin: 'unlock',
+              error: isCreator
+                ? 'Incorrect PIN — only the creator or someone they shared it with can open Neha.'
+                : 'Incorrect PIN for this profile.',
+            };
+          }
+        } else if (isCreator) {
+          if (providedPin.length < 4) {
+            return {
+              ok: false,
+              needsPin: 'setup',
+              error: 'Creator profile: please set a private PIN (at least 4 characters) to protect Neha.',
+            };
+          }
+          pins[key] = await hashProfilePin(providedPin, key);
+          savePinsMap(pins);
+        }
+
         skipRenameCleanupRef.current = true;
         navStackRef.current = ['today'];
         setNavStack(['today']);
@@ -1181,13 +1303,26 @@ export function BloomProvider({ children }) {
           const restored = sanitizeUserState(existing);
           setData({
             ...restored,
-            profile: { ...restored.profile, name: trimmed },
+            profile: {
+              ...restored.profile,
+              name: trimmed,
+              accountType:
+                options.accountType && options.applyAccountType
+                  ? options.accountType
+                  : restored.profile.accountType || 'personal',
+            },
           });
-          return { returning: true };
+          return { ok: true, returning: true };
         }
 
         const fresh = buildEmptyState();
+        const acctType = options.accountType === 'work' ? 'work' : 'personal';
         fresh.profile.name = trimmed;
+        fresh.profile.accountType = acctType;
+        if (acctType === 'work') {
+          fresh.profile.roomTheme = 'studio-desk';
+          fresh.profile.accentColor = ROOM_THEMES['studio-desk'].accent;
+        }
         profiles[key] = fresh;
         saveProfilesMap(profiles);
         try {
@@ -1196,8 +1331,111 @@ export function BloomProvider({ children }) {
           // Ignore
         }
         setData(fresh);
-        return { returning: false };
+        return { ok: true, returning: false };
       },
+      setProfilePin: async (newPin) => {
+        const key = prevProfileKeyRef.current;
+        const cleanPin = String(newPin || '').trim();
+        if (!key) return { ok: false, error: 'No active profile.' };
+        if (cleanPin.length < 4) return { ok: false, error: 'PIN must be at least 4 characters.' };
+        const pins = loadPinsMap();
+        pins[key] = await hashProfilePin(cleanPin, key);
+        savePinsMap(pins);
+        return { ok: true };
+      },
+      removeProfilePin: async (currentPin) => {
+        const key = prevProfileKeyRef.current;
+        if (!key) return { ok: false, error: 'No active profile.' };
+        if (key === CREATOR_PROFILE_KEY) {
+          return { ok: false, error: 'Creator profile Neha stays PIN-protected.' };
+        }
+        const pins = loadPinsMap();
+        if (!pins[key]) return { ok: true };
+        const attemptHash = await hashProfilePin(String(currentPin || '').trim(), key);
+        if (attemptHash !== pins[key]) {
+          return { ok: false, error: 'Current PIN did not match.' };
+        }
+        delete pins[key];
+        savePinsMap(pins);
+        return { ok: true };
+      },
+      hasProfilePin: (rawName) => {
+        const key = normalizeProfileKey(rawName);
+        if (!key) return false;
+        return Boolean(loadPinsMap()[key]);
+      },
+      // Work Hub: Office / WFH / Leaves & Weekend Planner
+      setWorkAttendance: (dateKey, status) =>
+        setData((prev) => {
+          const prevWork = prev.work || buildEmptyState().work;
+          const nextMap = { ...(prevWork.attendanceByDate || {}) };
+          if (!status) {
+            delete nextMap[dateKey];
+          } else {
+            nextMap[dateKey] = status;
+          }
+          return {
+            ...prev,
+            work: { ...prevWork, attendanceByDate: nextMap },
+          };
+        }),
+      updateWorkAllowances: ({ monthlyWfhAllowance, yearlyLeaveAllowance }) =>
+        setData((prev) => {
+          const prevWork = prev.work || buildEmptyState().work;
+          return {
+            ...prev,
+            work: {
+              ...prevWork,
+              ...(monthlyWfhAllowance !== undefined
+                ? { monthlyWfhAllowance: Math.max(0, Math.min(31, Number(monthlyWfhAllowance) || 0)) }
+                : {}),
+              ...(yearlyLeaveAllowance !== undefined
+                ? { yearlyLeaveAllowance: Math.max(0, Math.min(120, Number(yearlyLeaveAllowance) || 0)) }
+                : {}),
+            },
+          };
+        }),
+      addWeekendPlan: ({ day = 'Saturday', title }) => {
+        const trimmed = String(title || '').trim();
+        if (!trimmed) return;
+        setData((prev) => {
+          const prevWork = prev.work || buildEmptyState().work;
+          return {
+            ...prev,
+            work: {
+              ...prevWork,
+              weekendPlans: [
+                ...(prevWork.weekendPlans || []),
+                { id: createId('wkd'), day, title: trimmed, done: false },
+              ],
+            },
+          };
+        });
+      },
+      toggleWeekendPlan: (id) =>
+        setData((prev) => {
+          const prevWork = prev.work || buildEmptyState().work;
+          return {
+            ...prev,
+            work: {
+              ...prevWork,
+              weekendPlans: (prevWork.weekendPlans || []).map((item) =>
+                item.id === id ? { ...item, done: !item.done } : item
+              ),
+            },
+          };
+        }),
+      deleteWeekendPlan: (id) =>
+        setData((prev) => {
+          const prevWork = prev.work || buildEmptyState().work;
+          return {
+            ...prev,
+            work: {
+              ...prevWork,
+              weekendPlans: (prevWork.weekendPlans || []).filter((item) => item.id !== id),
+            },
+          };
+        }),
       switchUserSession: () => {
         skipRenameCleanupRef.current = true;
         try {

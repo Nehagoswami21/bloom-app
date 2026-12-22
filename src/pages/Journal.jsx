@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BookOpen, Coffee, Feather, HeartHandshake, History, Search, Sparkles, Sun, Trash2 } from 'lucide-react';
+import { BookOpen, Coffee, Feather, HeartHandshake, History, Search, Smile, Sparkles, Sun, Trash2 } from 'lucide-react';
 import { formatDateKey, getTodayKey, shiftDateKey, useBloom } from '../context/BloomContext';
 import { analyzeDiaryDay } from '../utils/diaryCompanion';
 
@@ -58,10 +58,12 @@ export default function Journal() {
       totalHabits: (data.habits || []).length,
       gratitudeList: gratitudeSlots,
       supportIntent,
+      accountType: data.profile?.accountType || 'personal',
     });
   }, [
     data.profile?.name,
     data.profile?.dailyWaterGoal,
+    data.profile?.accountType,
     data.habits,
     data.sleepByDate,
     data.waterByDate,
@@ -401,6 +403,18 @@ export default function Journal() {
             </p>
           </article>
         </div>
+
+        {/* Daily Smile & Encouragement Ribbon */}
+        {companionNote.cheerNote && (
+          <div className="rounded-2xl bg-[#FBBF24]/10 border border-[#FBBF24]/30 px-4 py-3 flex items-start gap-3">
+            <span className="w-8 h-8 rounded-xl bg-[#FBBF24]/20 text-[#FDE68A] flex items-center justify-center shrink-0 mt-0.5">
+              <Smile className="w-4 h-4" />
+            </span>
+            <p className="text-xs sm:text-[13px] leading-relaxed text-[#F3F4F6]">
+              {companionNote.cheerNote}
+            </p>
+          </div>
+        )}
 
         {/* Daily Botanical Tea & Ritual Pairing */}
         {companionNote.botanicalRitual && (

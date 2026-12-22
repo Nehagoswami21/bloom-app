@@ -1,8 +1,11 @@
 import { useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import {
+  Briefcase,
   Check,
   Download,
+  Home,
+  Lock,
   MessageSquareHeart,
   Palette,
   RotateCcw,
@@ -27,6 +30,9 @@ export default function Settings({ onOpenFeedback }) {
     data,
     updateProfile,
     switchUserSession,
+    setProfilePin,
+    removeProfilePin,
+    hasProfilePin,
     importAllData,
     resetToSample,
     clearAllData,
@@ -39,6 +45,10 @@ export default function Settings({ onOpenFeedback }) {
   const [savedNotice, setSavedNotice] = useState('');
   const [dataNotice, setDataNotice] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
+  const [newPin, setNewPin] = useState('');
+  const [currentPin, setCurrentPin] = useState('');
+  const [pinNotice, setPinNotice] = useState('');
+  const profileLocked = hasProfilePin(data.profile?.name);
 
   const fileInputRef = useRef(null);
 
@@ -151,7 +161,7 @@ export default function Settings({ onOpenFeedback }) {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {Object.entries(ROOM_THEMES).map(([key, theme]) => {
             const selected = activeRoomTheme === key;
             return (
@@ -377,6 +387,91 @@ export default function Settings({ onOpenFeedback }) {
                 <Check className="w-4 h-4" />
                 <span>Save changes</span>
               </button>
+            </div>
+          </div>
+
+          {/* Account Mode (Working Professional vs At Home) + Profile PIN Lock */}
+          <div className="pt-4 border-t border-[#E6DFD3] space-y-3">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#7B7063] block mb-2">
+                Account Type
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => updateProfile({ accountType: 'work' })}
+                  className={`min-h-[42px] px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+                    data.profile?.accountType === 'work'
+                      ? 'bg-[#3B6FD4] border-[#3B6FD4] text-white'
+                      : 'bg-[#FAF8F5] border-[#E6DFD3] text-[#2F2A25]'
+                  }`}
+                >
+                  <Briefcase className="w-3.5 h-3.5" />
+                  <span>Working Pro</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateProfile({ accountType: 'personal' })}
+                  className={`min-h-[42px] px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer ${
+                    data.profile?.accountType !== 'work'
+                      ? 'bg-[#5B8A68] border-[#5B8A68] text-white'
+                      : 'bg-[#FAF8F5] border-[#E6DFD3] text-[#2F2A25]'
+                  }`}
+                >
+                  <Home className="w-3.5 h-3.5" />
+                  <span>At Home</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="pt-2 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#7B7063]">
+                <Lock className="w-3.5 h-3.5" />
+                <span>Profile PIN Lock ({profileLocked ? 'Protected' : 'Unlocked'})</span>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="password"
+                  value={newPin}
+                  onChange={(e) => setNewPin(e.target.value)}
+                  placeholder={profileLocked ? 'New PIN (4+ chars)...' : 'Set private PIN...'}
+                  className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#FAF8F5] border border-[#E6DFD3] text-xs text-[#2F2A25]"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await setProfilePin(newPin);
+                    setPinNotice(res.ok ? 'PIN saved for this profile ✓' : res.error);
+                    if (res.ok) setNewPin('');
+                  }}
+                  className="min-h-[40px] px-3.5 rounded-xl bg-[#2F2A25] text-white text-xs font-semibold cursor-pointer"
+                >
+                  {profileLocked ? 'Update PIN' : 'Lock Profile'}
+                </button>
+              </div>
+              {profileLocked && (
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="password"
+                    value={currentPin}
+                    onChange={(e) => setCurrentPin(e.target.value)}
+                    placeholder="Current PIN to remove lock..."
+                    className="flex-1 min-h-[38px] px-3 rounded-xl bg-[#FAF8F5] border border-[#E6DFD3] text-xs text-[#2F2A25]"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await removeProfilePin(currentPin);
+                      setPinNotice(res.ok ? 'PIN lock removed' : res.error);
+                      if (res.ok) setCurrentPin('');
+                    }}
+                    className="min-h-[38px] px-3.5 rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] text-xs font-medium text-[#2F2A25] cursor-pointer"
+                  >
+                    Remove Lock
+                  </button>
+                </div>
+              )}
+              {pinNotice && <p className="text-xs text-[#54735B] font-medium">{pinNotice}</p>}
             </div>
           </div>
         </form>

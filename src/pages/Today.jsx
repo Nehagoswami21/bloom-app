@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Plus, Sparkles, Sprout, Trash2, X } from 'lucide-react';
 import { getTodayKey, PASTEL_THEMES, useBloom } from '../context/BloomContext';
 import MeadowBanner from '../components/widgets/MeadowBanner';
+import WorkPulseWidget from '../components/widgets/WorkPulseWidget';
 import HabitCard from '../components/widgets/HabitCard';
 import WaterTracker from '../components/widgets/WaterTracker';
 import MoodCheckIn from '../components/widgets/MoodCheckIn';
@@ -352,6 +353,9 @@ export default function Today() {
     <div ref={containerRef} className="space-y-4">
       {/* ROW 1 — Dynamic Meadow Hero Banner */}
       <MeadowBanner />
+
+      {/* Compact Work Pulse Bar (only shown for Working Professional accounts) */}
+      <WorkPulseWidget />
 
       {/* ROW 2 — Habits (8 cols) + Drink Water & Mood Check-In (4 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">

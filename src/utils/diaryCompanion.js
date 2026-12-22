@@ -306,6 +306,7 @@ export function analyzeDiaryDay({
   totalHabits = 0,
   gratitudeList = [],
   supportIntent = 'auto', // 'auto' | 'listen' | 'clarity' | 'step'
+  accountType = 'personal', // 'personal' | 'work'
 }) {
   const firstName = name?.trim() ? name.trim().split(' ')[0] : '';
   const namePrefix = firstName ? `${firstName}, ` : '';
@@ -470,11 +471,47 @@ export function analyzeDiaryDay({
       'Leave the day right here on paper. Tomorrow morning, take three slow breaths before opening notifications.';
   }
 
+  const isWorkAccount = accountType === 'work';
+  const mentionsWork = /\b(work|office|boss|manager|meeting|deadline|client|laptop|email|emails|salary|shift|wfh|overtime|colleague|coworker|job|career)\b/i.test(
+    combinedText
+  );
+  const seemsDistantOrTroubled =
+    themes.has('conflict') ||
+    themes.has('loneliness') ||
+    themes.has('sadness') ||
+    themes.has('numbStuck') ||
+    /\b(distant|troubled|disconnected|drifting|ignored|nobody talks|hard to talk)\b/i.test(
+      combinedText
+    );
+
+  // Add gentle work-life separation reminder when work spills into personal feelings
+  if (supportIntent !== 'listen' && (isWorkAccount || mentionsWork)) {
+    if (seemsDistantOrTroubled || themes.has('overwhelm') || themes.has('exhaustion')) {
+      whatCouldHaveHelped = `${whatCouldHaveHelped} Also, a gentle reminder: keep your professional and personal life apart tonight — your job shouldn’t take the warmth meant for you and the people you love.`;
+    } else if (mentionsWork) {
+      gentleNextStep = `${gentleNextStep} When work wraps up, truly close the door on it — keep work hours and personal peace in two separate rooms.`;
+    }
+  }
+
+  // Always cheer them up with a warm everyday smile line!
+  const dailySmiles = [
+    `${namePrefix}here is a quiet smile for you today — you’ve survived 100% of your hardest days so far, and better mornings are already on their way.`,
+    `Quick reminder to un-clench your jaw, lift your shoulders down, and borrow a tiny smile — you genuinely deserve light days too.`,
+    `Even cloudy days carry hidden sunlight above them. Take one soft breath and smile gently at yourself — you’re doing better than your worried mind thinks.`,
+    `Sending you a warm smile across the screen today. You matter far more than any task list, meeting, or bad afternoon.`,
+  ];
+  const cheerSeed = (combinedText.length + (firstName.length || 3) + new Date().getDate()) % dailySmiles.length;
+  const cheerNote =
+    seemsDistantOrTroubled || isHeavyMood
+      ? `${namePrefix}please don’t carry today alone or stop believing in bright days. Even when people feel distant or life feels tangled, you are deeply worth loving and smiling with — take a tiny smile into tomorrow.`
+      : dailySmiles[cheerSeed];
+
   return {
     toneLabel,
     whatStoodOut,
     whatCouldHaveHelped,
     gentleNextStep,
+    cheerNote,
     botanicalRitual: pickBotanicalRitual({
       themes,
       mood,

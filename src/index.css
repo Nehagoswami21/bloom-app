@@ -61,6 +61,17 @@
   --bloom-accent: #E07A5F;
 }
 
+[data-theme="studio-desk"] {
+  --bloom-bg: #F3F6FA;
+  --bloom-sidebar: #E8EEF5;
+  --bloom-surface: #FFFFFF;
+  --bloom-surface-alt: #EDF2F7;
+  --bloom-border: #D5DEE8;
+  --bloom-text: #1E293B;
+  --bloom-muted: #64748B;
+  --bloom-accent: #3B6FD4;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
