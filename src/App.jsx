@@ -182,6 +182,10 @@ function BloomShell() {
     if (!Capacitor.isNativePlatform()) return undefined;
     let listenerHandle = null;
     CapApp.addListener('backButton', () => {
+      const modalEvt = new CustomEvent('bloom:android-back', { cancelable: true });
+      if (!window.dispatchEvent(modalEvt)) {
+        return;
+      }
       if (feedbackOpenRef.current) {
         setFeedbackOpen(false);
         return;

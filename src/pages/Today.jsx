@@ -213,13 +213,24 @@ function FlowerVineTracker({ habits, today }) {
 function FocusCard({ id, activeId, onHover, onFocusCard, className = '', children }) {
   const isFocused = activeId === id;
   const isDimmed = Boolean(activeId && activeId !== id);
+  const canHoverPointer =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches;
 
   return (
     <div
       data-focus-card={id}
-      onMouseEnter={() => onHover(id)}
-      onMouseLeave={() => onHover((prev) => (prev === id ? null : prev))}
-      onPointerDown={() => onFocusCard(id)}
+      onPointerEnter={(e) => {
+        if (canHoverPointer && e.pointerType === 'mouse') onHover(id);
+      }}
+      onPointerLeave={(e) => {
+        if (canHoverPointer && e.pointerType === 'mouse') {
+          onHover((prev) => (prev === id ? null : prev));
+        }
+      }}
+      onPointerDown={(e) => {
+        if (e.pointerType === 'mouse') onFocusCard(id);
+      }}
       className={`transition-all duration-300 ease-out rounded-2xl ${
         isFocused
           ? 'scale-[1.015] sm:scale-[1.03] z-20 relative shadow-[0_20px_44px_-12px_rgba(0,0,0,0.48),0_0_24px_-8px_var(--bloom-accent)]'
@@ -268,6 +279,16 @@ export default function Today() {
       window.removeEventListener('keydown', handleKey);
     };
   }, []);
+
+  useEffect(() => {
+    if (!modalOpen) return undefined;
+    const onAndroidBack = (e) => {
+      e.preventDefault();
+      setModalOpen(false);
+    };
+    window.addEventListener('bloom:android-back', onAndroidBack);
+    return () => window.removeEventListener('bloom:android-back', onAndroidBack);
+  }, [modalOpen]);
 
   const today = getTodayKey();
   const completedToday = data.habits.filter((h) => h.completedDates.includes(today)).length;
@@ -482,11 +503,11 @@ export default function Today() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="plant-habit-title"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-4 pt-12 sm:pt-4 overflow-y-auto"
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-[#1B1D22] border border-[#2A2D35] p-6 shadow-2xl space-y-4 text-[#F3F4F6]"
+            className="w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-2xl bg-[#1B1D22] border border-[#2A2D35] p-6 shadow-2xl space-y-4 text-[#F3F4F6]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

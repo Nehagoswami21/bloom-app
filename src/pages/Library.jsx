@@ -49,8 +49,16 @@ export default function Library() {
         setOpenBookId(null);
       }
     };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    const onAndroidBack = (e) => {
+      e.preventDefault();
+      setOpenBookId(null);
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    window.addEventListener('bloom:android-back', onAndroidBack);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      window.removeEventListener('bloom:android-back', onAndroidBack);
+    };
   }, [openBookId]);
 
   const toggleBook = (bookId) => {

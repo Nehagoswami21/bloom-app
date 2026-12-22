@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   Check,
   Download,
@@ -54,13 +55,46 @@ export default function Settings({ onOpenFeedback }) {
     setTimeout(() => setSavedNotice(''), 2500);
   };
 
-  const handleExport = () => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const handleExport = async () => {
+    const json = JSON.stringify(data, null, 2);
+    const filename = `bloom-backup-${new Date().toISOString().slice(0, 10)}.json`;
+
+    if (Capacitor.isNativePlatform()) {
+      try {
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+          const file = new File([json], filename, { type: 'application/json' });
+          if (navigator.canShare?.({ files: [file] })) {
+            await navigator.share({ files: [file], title: 'Bloom Backup' });
+            setDataNotice('Backup shared cleanly');
+            return;
+          }
+          await navigator.share({ title: filename, text: json });
+          setDataNotice('Backup shared as text');
+          return;
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(json);
+          setDataNotice('Backup JSON copied to clipboard');
+          return;
+        }
+      } catch {
+        // Fall through to standard anchor attempt
+      }
+    }
+
+    const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `bloom-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = filename;
+    document.body.appendChild(a);
     a.click();
+    a.remove();
     URL.revokeObjectURL(url);
     setDataNotice('Backup downloaded as JSON');
   };
