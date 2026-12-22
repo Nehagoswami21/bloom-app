@@ -539,7 +539,8 @@ function buildSeedState() {
 
   return {
     profile: {
-      name: 'Neha',
+      name: 'Sample Preview',
+      accountType: 'personal',
       dailyIntention: 'Move gently and give space to what matters most today.',
       focusMinutes: 25,
       dailyWaterGoal: 8,

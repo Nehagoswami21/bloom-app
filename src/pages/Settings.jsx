@@ -518,7 +518,7 @@ export default function Settings({ onOpenFeedback }) {
               type="button"
               onClick={() => {
                 resetToSample();
-                setName('Neha');
+                setName('Sample Preview');
                 setWaterGoal(8);
                 setCurrency('INR');
                 setConfirmClear(false);
