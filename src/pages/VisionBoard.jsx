@@ -316,7 +316,7 @@ export default function VisionBoard() {
               onClick={() => setMode('art')}
               className={`min-h-[38px] px-4 rounded-full text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors ${
                 mode === 'art'
-                  ? 'bg-[#2F2A25] text-[#FAF8F5]'
+                  ? 'bg-[#2F2A25] text-white'
                   : 'bg-[#F3EFE8] text-[#6E6357] hover:bg-[#EAE3D8]'
               }`}
             >
@@ -329,7 +329,7 @@ export default function VisionBoard() {
               onClick={() => setMode('text')}
               className={`min-h-[38px] px-4 rounded-full text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors ${
                 mode === 'text'
-                  ? 'bg-[#2F2A25] text-[#FAF8F5]'
+                  ? 'bg-[#2F2A25] text-white'
                   : 'bg-[#F3EFE8] text-[#6E6357] hover:bg-[#EAE3D8]'
               }`}
             >
@@ -342,7 +342,7 @@ export default function VisionBoard() {
               onClick={() => setMode('image')}
               className={`min-h-[38px] px-4 rounded-full text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-colors ${
                 mode === 'image'
-                  ? 'bg-[#2F2A25] text-[#FAF8F5]'
+                  ? 'bg-[#2F2A25] text-white'
                   : 'bg-[#F3EFE8] text-[#6E6357] hover:bg-[#EAE3D8]'
               }`}
             >

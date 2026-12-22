@@ -1023,6 +1023,7 @@ const BloomContext = createContext(null);
 export function BloomProvider({ children }) {
   const [data, setData] = useState(loadInitialState);
   const [currentDayKey, setCurrentDayKey] = useState(getTodayKey);
+  const [memoryDate, setMemoryDate] = useState(null);
   const [navStack, setNavStack] = useState(['today']);
   const navStackRef = useRef(navStack);
   navStackRef.current = navStack;
@@ -2238,6 +2239,9 @@ export function BloomProvider({ children }) {
   const value = {
     data,
     todayKey: currentDayKey,
+    memoryDate,
+    openDayMemory: (dateKey = shiftDateKey(currentDayKey, -1)) => setMemoryDate(dateKey),
+    closeDayMemory: () => setMemoryDate(null),
     forestStats,
     activeTab,
     setActiveTab,

@@ -165,6 +165,25 @@
   color: #1F4E7E !important;
 }
 
+/* Prevent pale dark-mode accents from washing out on light theme cards */
+[data-mode="light"] .text-\[\#FDE68A\],
+[data-mode="light"] .text-\[\#FBBF24\] {
+  color: #9A6304 !important;
+}
+[data-mode="light"] .text-\[\#F4B97B\] {
+  color: #A85814 !important;
+}
+[data-mode="light"] .text-\[\#7ED493\] {
+  color: #1F6E3D !important;
+}
+[data-mode="light"] .text-\[\#8FAFFF\] {
+  color: #2B57B8 !important;
+}
+[data-mode="light"] .bg-\[\#2F2A25\],
+[data-mode="light"] .bg-\[\#1E2028\] .text-white {
+  color: #FAF8F5 !important;
+}
+
 /* Guarantee crisp input/textarea/select text & placeholders in ALL themes */
 [data-theme] input:not(.diary-input):not([type="color"]):not([type="range"]),
 [data-theme] textarea:not(.diary-input),
@@ -196,23 +215,25 @@
   color: var(--bloom-text);
 }
 
-/* Warm cream diary sheet always stays crisp ink on paper */
+/* Warm cream diary sheet ALWAYS stays crisp dark ink on paper regardless of theme */
 .diary-sheet {
   background-color: #FAF5EB !important;
   color: #1E2028 !important;
 }
 
-.diary-sheet input,
-.diary-sheet textarea,
-.diary-sheet select {
+[data-theme] .diary-sheet input:not([type="hidden"]),
+[data-theme] .diary-sheet textarea,
+[data-theme] .diary-sheet select {
   color: #1E2028 !important;
+  -webkit-text-fill-color: #1E2028 !important;
   caret-color: #4B8BF5 !important;
-  color-scheme: light;
+  color-scheme: light !important;
 }
 
-.diary-sheet input::placeholder,
-.diary-sheet textarea::placeholder {
-  color: #857D73 !important;
+[data-theme] .diary-sheet input::placeholder,
+[data-theme] .diary-sheet textarea::placeholder {
+  color: #7D7469 !important;
+  -webkit-text-fill-color: #7D7469 !important;
   opacity: 1 !important;
 }
 
@@ -286,19 +307,21 @@
 
 .bloom-dark .bg-\[\#FAF8F5\],
 .bloom-dark .bg-\[\#FCFBF8\],
-.bloom-dark .bg-\[\#F3EFE8\] {
+.bloom-dark .bg-\[\#F3EFE8\],
+.bloom-dark .bg-\[\#F0EAE2\] {
   background-color: var(--bloom-surface-alt) !important;
   color: var(--bloom-text);
 }
 
-/* Harmonize pastel cards in Notes & SundayReset for dark mode */
+/* Harmonize pastel cards in Notes, Money, Settings & SundayReset for dark mode */
 .bloom-dark .bg-\[\#EEF3EC\] {
   background-color: #1A261E !important;
   border-color: #2D4034 !important;
 }
 
 .bloom-dark .bg-\[\#F9EFEA\],
-.bloom-dark .bg-\[\#F9ECEA\] {
+.bloom-dark .bg-\[\#F9ECEA\],
+.bloom-dark .bg-\[\#F9ECE8\] {
   background-color: #271E22 !important;
   border-color: #3B2D33 !important;
 }
@@ -330,7 +353,9 @@
 .bloom-dark .border-\[\#E4DCF0\],
 .bloom-dark .border-\[\#DCE6D8\],
 .bloom-dark .border-\[\#EEDBD2\],
-.bloom-dark .border-\[\#F2E4C2\] {
+.bloom-dark .border-\[\#F2E4C2\],
+.bloom-dark .border-\[\#EAD9AE\],
+.bloom-dark .border-\[\#E8C8BE\] {
   border-color: var(--bloom-border) !important;
 }
 
@@ -340,7 +365,9 @@
 .bloom-dark .text-\[\#3F341D\],
 .bloom-dark .text-\[\#2A3A2E\],
 .bloom-dark .text-\[\#463E36\],
-.bloom-dark .text-\[\#494037\] {
+.bloom-dark .text-\[\#494037\],
+.bloom-dark .text-\[\#26382A\],
+.bloom-dark .text-\[\#463A20\] {
   color: var(--bloom-text) !important;
 }
 
@@ -355,7 +382,17 @@
 .bloom-dark .text-\[\#7D7265\],
 .bloom-dark .text-\[\#7E7366\],
 .bloom-dark .text-\[\#8C8072\],
-.bloom-dark .text-\[\#8B7DA3\] {
+.bloom-dark .text-\[\#8B7DA3\],
+.bloom-dark .text-\[\#5E4E2B\],
+.bloom-dark .text-\[\#7A6740\],
+.bloom-dark .text-\[\#8C4535\],
+.bloom-dark .text-\[\#4C6952\],
+.bloom-dark .text-\[\#59725E\],
+.bloom-dark .text-\[\#7A6433\],
+.bloom-dark .text-\[\#7D5344\],
+.bloom-dark .text-\[\#826054\],
+.bloom-dark .text-\[\#8A5042\],
+.bloom-dark .text-\[\#54735B\] {
   color: var(--bloom-muted) !important;
 }
 

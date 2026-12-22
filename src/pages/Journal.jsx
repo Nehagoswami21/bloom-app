@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { BookOpen, Coffee, Feather, HeartHandshake, Search, Sparkles, Sun, Trash2 } from 'lucide-react';
-import { formatDateKey, getTodayKey, useBloom } from '../context/BloomContext';
+import { BookOpen, Coffee, Feather, HeartHandshake, History, Search, Sparkles, Sun, Trash2 } from 'lucide-react';
+import { formatDateKey, getTodayKey, shiftDateKey, useBloom } from '../context/BloomContext';
 import { analyzeDiaryDay } from '../utils/diaryCompanion';
 
 const MOOD_FACES = [
@@ -20,9 +20,11 @@ export default function Journal() {
     setGratitudeSlot,
     addJournalEntry,
     deleteJournalEntry,
+    openDayMemory,
   } = useBloom();
 
   const today = getTodayKey();
+  const yesterday = shiftDateKey(today, -1);
   const todayState = data.moodByDate[today] || { mood: 'Good', energy: 7 };
   const todayMood = todayState.mood || 'Good';
   const energy = todayState.energy ?? 7;
@@ -122,9 +124,19 @@ export default function Journal() {
       {/* Header + Top Centered 5 Mood Emoji Row */}
       <header className="text-center space-y-5 pt-1">
         <div>
-          <p className="text-xs uppercase tracking-[0.16em] text-[#9CA3AF] font-medium">
-            Daily Journal
-          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <p className="text-xs uppercase tracking-[0.16em] text-[#9CA3AF] font-medium">
+              Daily Journal
+            </p>
+            <button
+              type="button"
+              onClick={() => openDayMemory(yesterday)}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1B1D22] border border-[#2A2D35] text-[11px] font-semibold text-[#9EC4EE] hover:border-[#4B8BF5]/50 cursor-pointer transition-colors"
+            >
+              <History className="w-3 h-3" />
+              <span>Revisit yesterday</span>
+            </button>
+          </div>
           <h1 className="font-serif text-3xl sm:text-4xl font-medium mt-1">
             Go on. How was it, really?
           </h1>
@@ -187,7 +199,7 @@ export default function Journal() {
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Optional heading for this page..."
                 aria-label="Diary entry title"
-                className="w-full h-9 bg-transparent border-b border-[#1E2028]/15 text-sm font-semibold text-[#1E2028] placeholder:text-[#8E8579] focus:outline-none focus:border-[#1E2028]/45"
+                className="diary-input w-full h-9 bg-transparent border-b border-[#1E2028]/15 text-sm font-semibold text-[#1E2028] placeholder:text-[#8E8579] focus:outline-none focus:border-[#1E2028]/45"
               />
 
               <textarea
@@ -196,7 +208,7 @@ export default function Journal() {
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="One line is plenty."
                 aria-label="Dear diary writing space"
-                className="diary-ruled w-full bg-transparent text-[15px] text-[#1E2028] placeholder:text-[#8E8579] resize-y focus:outline-none pt-0.5"
+                className="diary-input diary-ruled w-full bg-transparent text-[15px] text-[#1E2028] placeholder:text-[#8E8579] resize-y focus:outline-none pt-0.5"
               />
             </div>
 
@@ -238,7 +250,7 @@ export default function Journal() {
                       onChange={(e) => setGratitudeSlot(today, slotIdx, e.target.value)}
                       placeholder={`Good thing #${slotIdx + 1}...`}
                       aria-label={`Good thing number ${slotIdx + 1}`}
-                      className="w-full bg-transparent text-sm text-[#1E2028] placeholder:text-[#8E8579] focus:outline-none py-1"
+                      className="diary-input w-full bg-transparent text-sm text-[#1E2028] placeholder:text-[#8E8579] focus:outline-none py-1"
                     />
                   </li>
                 ))}
@@ -269,19 +281,23 @@ export default function Journal() {
 
                   return (
                     <div key={cell.key} className="flex items-center justify-center">
-                      <span
+                      <button
+                        type="button"
+                        onClick={() => openDayMemory(cell.key)}
                         title={
-                          cell.mood ? `${cell.key}: ${cell.mood}` : `${cell.key}: No check-in`
+                          cell.mood
+                            ? `${cell.key}: ${cell.mood} (tap to revisit day)`
+                            : `${cell.key}: tap to revisit day`
                         }
                         style={{
                           backgroundColor: dotColor || 'rgba(30, 32, 40, 0.08)',
                         }}
-                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[11px] font-semibold transition-transform ${
-                          dotColor ? 'text-[#1E2028]' : 'text-[#8E8579]'
+                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[11px] font-semibold transition-transform hover:scale-110 cursor-pointer ${
+                          dotColor ? 'text-[#1E2028]' : 'text-[#726A60]'
                         } ${isToday ? 'ring-2 ring-[#1E2028] ring-offset-2 ring-offset-[#FAF5EB]' : ''}`}
                       >
                         {cell.day}
-                      </span>
+                      </button>
                     </div>
                   );
                 })}

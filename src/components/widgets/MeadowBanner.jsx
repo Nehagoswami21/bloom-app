@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Flame, Moon, Sparkles, Sun, Sunrise, Sunset } from 'lucide-react';
+import { Flame, History, Moon, Sparkles, Sun, Sunrise, Sunset } from 'lucide-react';
 import {
   getTodayKey,
   PASTEL_THEMES,
   resolveSeason,
   SEASONS,
+  shiftDateKey,
   useBloom,
 } from '../../context/BloomContext';
 
@@ -432,7 +433,7 @@ function MeadowBotanicalSlot({ x, y, stem, type, petalColor, completed, delayMs,
 }
 
 export default function MeadowBanner() {
-  const { data, forestStats, updateProfile } = useBloom();
+  const { data, forestStats, updateProfile, openDayMemory } = useBloom();
   const [scrollFactor, setScrollFactor] = useState(0);
 
   useEffect(() => {
@@ -1004,6 +1005,16 @@ export default function MeadowBanner() {
               <Sparkles className="w-3.5 h-3.5 text-[#4A80E8]" />
               <span>{forestStats.todayXp} XP today</span>
             </span>
+
+            <button
+              type="button"
+              onClick={() => openDayMemory(shiftDateKey(today, -1))}
+              title="Revisit yesterday's full snapshot"
+              className={`inline-flex items-center gap-1 px-3 py-1 rounded-full backdrop-blur-md border text-xs font-semibold transition-colors duration-300 cursor-pointer hover:opacity-90 ${pillSurfaceClass}`}
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>Yesterday</span>
+            </button>
           </div>
 
           <div

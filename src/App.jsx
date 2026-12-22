@@ -21,6 +21,7 @@ import BottomNav from './components/BottomNav';
 import QuickAddModal from './components/QuickAddModal';
 import FeedbackModal from './components/FeedbackModal';
 import OnboardingModal from './components/OnboardingModal';
+import DayMemoryModal from './components/DayMemoryModal';
 import Today from './pages/Today';
 import Calendar from './pages/Calendar';
 import Goals from './pages/Goals';
@@ -316,6 +317,9 @@ function BloomShell() {
 
       {/* User Feedback Modal */}
       <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+
+      {/* Past Day Time-Machine Snapshot Modal */}
+      <DayMemoryModal />
 
       {/* First-Time Welcome Onboarding */}
       {needsOnboarding && <OnboardingModal />}

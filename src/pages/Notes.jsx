@@ -157,7 +157,7 @@ export default function Notes() {
               onClick={() => setSelectedTag(tag)}
               className={`min-h-[38px] px-3.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                 selectedTag === tag
-                  ? 'bg-[#2F2A25] text-[#FAF8F5]'
+                  ? 'bg-[#2F2A25] text-white'
                   : 'bg-white border border-[#EAE2D6] text-[#6E6357] hover:bg-[#F3EDE4]'
               }`}
             >

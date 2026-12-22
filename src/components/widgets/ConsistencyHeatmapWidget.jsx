@@ -6,8 +6,9 @@ const WEEKS = 37;
 const DAYS_PER_WEEK = 7;
 
 export default function ConsistencyHeatmapWidget() {
-  const { data } = useBloom();
+  const { data, openDayMemory } = useBloom();
   const today = getTodayKey();
+  const yesterday = shiftDateKey(today, -1);
   const [view, setView] = useState('month'); // 'week' | 'month' | 'year'
   const scrollerRef = useRef(null);
 
@@ -157,12 +158,14 @@ export default function ConsistencyHeatmapWidget() {
       {view === 'week' && (
         <div className="grid grid-cols-7 gap-2 pt-1">
           {weekDays.map((day) => (
-            <div
+            <button
               key={day.dateKey}
-              title={`${day.dateKey}: ${day.count} check-ins`}
-              className="flex flex-col items-center gap-1.5"
+              type="button"
+              onClick={() => openDayMemory(day.dateKey)}
+              title={`${day.dateKey}: ${day.count} check-ins (tap to revisit)`}
+              className="flex flex-col items-center gap-1.5 cursor-pointer group"
             >
-              <div className="w-full h-24 rounded-xl bg-[#141518] border border-[#262932] p-1 flex items-end overflow-hidden">
+              <div className="w-full h-24 rounded-xl bg-[#141518] border border-[#262932] group-hover:border-[#4B8BF5]/50 p-1 flex items-end overflow-hidden transition-colors">
                 <div
                   className={`w-full rounded-lg transition-all duration-500 ${
                     day.count === 0
@@ -184,7 +187,7 @@ export default function ConsistencyHeatmapWidget() {
                 </span>
                 <span className="text-[10px] text-[#6B7280] tabular-nums">{day.count}</span>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       )}
@@ -193,8 +196,14 @@ export default function ConsistencyHeatmapWidget() {
       {view === 'month' && (
         <div className="space-y-2">
           <div className="flex items-center justify-between text-[11px] text-[#9CA3AF]">
-            <span className="font-medium">{monthCalendar.monthLabel}</span>
-            <span>{monthlyStats.activeDays} active days</span>
+            <span className="font-medium">{monthCalendar.monthLabel} · tap any day</span>
+            <button
+              type="button"
+              onClick={() => openDayMemory(yesterday)}
+              className="text-[#8FAFFF] hover:underline font-semibold cursor-pointer"
+            >
+              See yesterday
+            </button>
           </div>
           <div className="grid grid-cols-7 gap-1.5">
             {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
@@ -205,13 +214,16 @@ export default function ConsistencyHeatmapWidget() {
             {monthCalendar.cells.map((cell, idx) => {
               if (!cell) return <div key={`m_empty_${idx}`} className="h-7" />;
               return (
-                <div
+                <button
                   key={cell.key}
-                  title={`${cell.key}: ${cell.count} check-ins`}
-                  className={`h-7 rounded-lg flex items-center justify-center text-[11px] font-semibold transition-colors ${
+                  type="button"
+                  disabled={cell.isFuture}
+                  onClick={() => !cell.isFuture && openDayMemory(cell.key)}
+                  title={`${cell.key}: ${cell.count} check-ins${cell.isFuture ? '' : ' (tap to view)'}`}
+                  className={`h-7 rounded-lg flex items-center justify-center text-[11px] font-semibold transition-all ${
                     cell.isFuture
-                      ? 'bg-[#141518]/50 text-[#6B7280]/50'
-                      : `${getCellColor(cell.count)} ${
+                      ? 'bg-[#141518]/50 text-[#6B7280]/50 cursor-default'
+                      : `cursor-pointer hover:scale-105 ${getCellColor(cell.count)} ${
                           cell.count > 0
                             ? cell.count / maxDailyScale >= 0.8
                               ? 'text-[#0F172A]'
@@ -221,7 +233,7 @@ export default function ConsistencyHeatmapWidget() {
                   } ${cell.isToday ? 'ring-1.5 ring-[#93C5FD]' : ''}`}
                 >
                   {cell.day}
-                </div>
+                </button>
               );
             })}
           </div>
@@ -237,10 +249,12 @@ export default function ConsistencyHeatmapWidget() {
                 {week.map((cell) => {
                   const isToday = cell.dateKey === today;
                   return (
-                    <div
+                    <button
                       key={cell.dateKey}
+                      type="button"
+                      onClick={() => openDayMemory(cell.dateKey)}
                       title={`${cell.dateKey}${isToday ? ' (Today)' : ''}: ${cell.count} check-ins`}
-                      className={`w-[11px] h-[11px] sm:w-[12.5px] sm:h-[12.5px] rounded-[3px] transition-colors ${getCellColor(
+                      className={`w-[11px] h-[11px] sm:w-[12.5px] sm:h-[12.5px] rounded-[3px] transition-colors cursor-pointer ${getCellColor(
                         cell.count
                       )} ${isToday ? 'ring-1.5 ring-[#93C5FD] ring-offset-1 ring-offset-[#1B1D22]' : ''}`}
                     />

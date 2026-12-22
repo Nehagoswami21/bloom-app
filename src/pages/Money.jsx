@@ -115,7 +115,7 @@ export default function Money() {
               onClick={() => updateProfile({ currency: opt.code })}
               className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                 currency === opt.code
-                  ? 'bg-[#2F2A25] text-[#FAF8F5]'
+                  ? 'bg-[#2F2A25] text-white'
                   : 'text-[#6E6357] hover:text-[#2F2A25]'
               }`}
             >
