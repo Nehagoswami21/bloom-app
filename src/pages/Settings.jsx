@@ -22,6 +22,7 @@ import {
   SEASONS,
   useBloom,
 } from '../context/BloomContext';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 
 const ACCENT_PRESETS = [
   '#5F7F66',
@@ -32,7 +33,8 @@ const ACCENT_PRESETS = [
   '#B86B82',
 ];
 
-export default function Settings({ onOpenFeedback }) {
+export default function Settings({ onOpenFeedback, onOpenInstall }) {
+  const { isStandalone, canPrompt, triggerInstall } = usePwaInstall();
   const {
     data,
     updateProfile,
@@ -540,6 +542,23 @@ export default function Settings({ onOpenFeedback }) {
 
         {/* Backup & Reset Card */}
         <section className="rounded-3xl bg-[#FDF6E3] border border-[#F2E4C2] p-5 sm:p-6 shadow-bloom space-y-4">
+          {!isStandalone && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (canPrompt) {
+                  const res = await triggerInstall();
+                  if (res === 'unavailable' && onOpenInstall) onOpenInstall();
+                } else if (onOpenInstall) {
+                  onOpenInstall();
+                }
+              }}
+              className="w-full min-h-[46px] px-4 rounded-2xl bg-[#4B8BF5] hover:bg-[#3B7BE5] text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              <span>{canPrompt ? 'Install Bloom App' : 'How to Install Bloom App'}</span>
+            </button>
+          )}
           <div>
             <h2 className="font-serif text-2xl font-medium text-[#3F341D]">
               Backup &amp; Reset

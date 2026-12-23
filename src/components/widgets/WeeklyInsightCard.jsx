@@ -66,7 +66,7 @@ export default function WeeklyInsightCard({ compact = false }) {
 
         <button
           type="button"
-          onClick={() => setActiveTab('sunday')}
+          onClick={() => setActiveTab('sunday-reset')}
           className="self-start md:self-center shrink-0 min-h-[38px] px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/12 border border-[#2E323D] text-xs font-semibold text-[#F3F4F6] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
         >
           <span>Full check-up</span>

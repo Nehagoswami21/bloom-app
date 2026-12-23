@@ -6,6 +6,7 @@ import {
   BookMarked,
   Briefcase,
   Compass,
+  Download,
   Flower2,
   MessageSquareHeart,
   Plus,
@@ -23,6 +24,8 @@ import QuickAddModal from './components/QuickAddModal';
 import FeedbackModal from './components/FeedbackModal';
 import OnboardingModal from './components/OnboardingModal';
 import DayMemoryModal from './components/DayMemoryModal';
+import InstallAppBanner, { InstallGuideModal } from './components/InstallAppBanner';
+import { usePwaInstall } from './hooks/usePwaInstall';
 import Today from './pages/Today';
 import Calendar from './pages/Calendar';
 import Goals from './pages/Goals';
@@ -47,11 +50,13 @@ const MORE_CARDS = [
   { id: 'areas', title: 'Life Areas', subtitle: 'Body, Mind & Life pillars', icon: Compass, tint: 'text-[#7DD3C0]' },
   { id: 'settings', title: 'Settings', subtitle: 'Themes, water goal & backup', icon: SettingsIcon, tint: 'text-[#9CA3AF]' },
   { id: 'switch-user', title: 'Switch Person', subtitle: 'New user starts fresh · saves yours', icon: UserRoundPlus, tint: 'text-[#7ED493]' },
+  { id: 'install-app', title: 'Install App', subtitle: 'Add Bloom to your home screen', icon: Download, tint: 'text-[#6C9BF5]' },
   { id: 'feedback', title: 'Send Feedback', subtitle: 'Share ideas, ratings & bugs', icon: MessageSquareHeart, tint: 'text-[#E58D9D]' },
 ];
 
-function MoreMenu({ onOpenFeedback }) {
+function MoreMenu({ onOpenFeedback, onOpenInstall }) {
   const { setActiveTab, switchUserSession } = useBloom();
+  const { isStandalone } = usePwaInstall();
   return (
     <div className="space-y-6">
       <header>
@@ -64,7 +69,7 @@ function MoreMenu({ onOpenFeedback }) {
       </header>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        {MORE_CARDS.map((card) => {
+        {MORE_CARDS.filter((c) => !(c.id === 'install-app' && isStandalone)).map((card) => {
           const Icon = card.icon;
           return (
             <button
@@ -72,6 +77,7 @@ function MoreMenu({ onOpenFeedback }) {
               type="button"
               onClick={() => {
                 if (card.id === 'feedback') onOpenFeedback();
+                else if (card.id === 'install-app') onOpenInstall();
                 else if (card.id === 'switch-user') switchUserSession();
                 else setActiveTab(card.id);
               }}
@@ -170,6 +176,7 @@ function BloomShell() {
   const { data, activeTab, setActiveTab, goBack, canGoBack } = useBloom();
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const needsOnboarding = !data.profile?.name?.trim();
   const quickAddOpenRef = useRef(quickAddOpen);
   quickAddOpenRef.current = quickAddOpen;
@@ -244,9 +251,19 @@ function BloomShell() {
       case 'areas':
         return <AreasView />;
       case 'settings':
-        return <Settings onOpenFeedback={() => setFeedbackOpen(true)} />;
+        return (
+          <Settings
+            onOpenFeedback={() => setFeedbackOpen(true)}
+            onOpenInstall={() => setInstallGuideOpen(true)}
+          />
+        );
       case 'more':
-        return <MoreMenu onOpenFeedback={() => setFeedbackOpen(true)} />;
+        return (
+          <MoreMenu
+            onOpenFeedback={() => setFeedbackOpen(true)}
+            onOpenInstall={() => setInstallGuideOpen(true)}
+          />
+        );
       case 'today':
       default:
         return <Today />;
@@ -325,6 +342,16 @@ function BloomShell() {
 
       {/* Past Day Time-Machine Snapshot Modal */}
       <DayMemoryModal />
+
+      {/* Install App Floating Prompt & Guide Modal */}
+      <InstallAppBanner
+        onOpenGuide={() => setInstallGuideOpen(true)}
+        hidden={needsOnboarding}
+      />
+      <InstallGuideModal
+        open={installGuideOpen}
+        onClose={() => setInstallGuideOpen(false)}
+      />
 
       {/* First-Time Welcome Onboarding */}
       {needsOnboarding && <OnboardingModal />}

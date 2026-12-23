@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bloom-pwa-v1';
+const CACHE_NAME = 'bloom-pwa-v2';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -37,19 +37,28 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML navigations so deployed updates appear automatically online,
-  // falling back to cached index.html when offline.
-  if (request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
+  // Network-first for HTML navigations and manifest so updates & install metadata stay fresh
+  if (
+    request.mode === 'navigate' ||
+    url.pathname === '/' ||
+    url.pathname === '/index.html' ||
+    url.pathname === '/manifest.webmanifest'
+  ) {
     event.respondWith(
       fetch(request)
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
+            const cacheKey = url.pathname === '/manifest.webmanifest' ? '/manifest.webmanifest' : '/index.html';
+            caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copy));
           }
           return response;
         })
-        .catch(() => caches.match('/index.html'))
+        .catch(() =>
+          caches.match(
+            url.pathname === '/manifest.webmanifest' ? '/manifest.webmanifest' : '/index.html'
+          )
+        )
     );
     return;
   }
