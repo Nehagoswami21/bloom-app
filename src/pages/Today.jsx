@@ -266,6 +266,7 @@ export default function Today() {
   const [habitArea, setHabitArea] = useState('Body');
   const [habitProgressLabel, setHabitProgressLabel] = useState('');
   const [confirmDeleteHabit, setConfirmDeleteHabit] = useState(false);
+  const [habitFilter, setHabitFilter] = useState('all'); // 'all' | 'todo' | 'done'
 
   const [hoveredId, setHoveredId] = useState(null);
   const [focusedId, setFocusedId] = useState(null);
@@ -305,6 +306,13 @@ export default function Today() {
 
   const today = getTodayKey();
   const completedToday = data.habits.filter((h) => h.completedDates.includes(today)).length;
+  const todoCount = Math.max(0, data.habits.length - completedToday);
+  const visibleHabits = data.habits.filter((h) => {
+    const done = h.completedDates.includes(today);
+    if (habitFilter === 'todo') return !done;
+    if (habitFilter === 'done') return done;
+    return true;
+  });
 
   const openCreateHabitModal = (mode = 'habit') => {
     setEditingHabit(null);
@@ -408,8 +416,48 @@ export default function Today() {
               </div>
             </div>
 
+            {/* Calm All / To do / Done Filter Pills */}
+            {data.habits.length > 0 && (
+              <div
+                role="tablist"
+                aria-label="Filter habits"
+                className="flex items-center gap-2 overflow-x-auto pb-0.5"
+              >
+                {[
+                  { id: 'all', label: 'All', count: data.habits.length },
+                  { id: 'todo', label: 'To do', count: todoCount },
+                  { id: 'done', label: 'Done', count: completedToday },
+                ].map((tab) => {
+                  const active = habitFilter === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setHabitFilter(tab.id)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
+                        active
+                          ? 'bg-[#4B8BF5] text-white shadow-xs'
+                          : 'bg-white/[0.05] hover:bg-white/10 text-[#9CA3AF]'
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      <span
+                        className={`text-[10.5px] tabular-nums ${
+                          active ? 'text-white/85' : 'text-[#6B7280]'
+                        }`}
+                      >
+                        {tab.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-              {data.habits.map((habit) => (
+              {visibleHabits.map((habit) => (
                 <HabitCard
                   key={habit.id}
                   habit={habit}
@@ -418,16 +466,28 @@ export default function Today() {
                 />
               ))}
 
-              <button
-                type="button"
-                onClick={() => openCreateHabitModal('habit')}
-                className="min-h-[124px] rounded-2xl border border-dashed border-[#8FB39B]/45 hover:border-[#8FB39B] bg-white/[0.01] hover:bg-white/[0.04] p-3 flex flex-col items-center justify-center gap-1.5 text-[#8B919E] hover:text-[#E5E7EB] transition-all cursor-pointer"
-              >
-                <span className="w-8 h-8 rounded-full bg-white/[0.05] flex items-center justify-center">
-                  <Plus className="w-4 h-4" />
-                </span>
-                <span className="text-xs font-medium">Plant another</span>
-              </button>
+              {visibleHabits.length === 0 && data.habits.length > 0 && (
+                <div className="col-span-2 sm:col-span-3 md:col-span-4 rounded-2xl bg-white/[0.03] border border-dashed border-[#2E323D] py-7 px-4 text-center">
+                  <p className="font-serif text-base text-[#E5E7EB]">
+                    {habitFilter === 'todo'
+                      ? 'Every habit is in bloom today ✨'
+                      : 'Tap any habit to bloom it today'}
+                  </p>
+                </div>
+              )}
+
+              {habitFilter !== 'done' && (
+                <button
+                  type="button"
+                  onClick={() => openCreateHabitModal('habit')}
+                  className="min-h-[124px] rounded-2xl border border-dashed border-[#8FB39B]/45 hover:border-[#8FB39B] bg-white/[0.01] hover:bg-white/[0.04] p-3 flex flex-col items-center justify-center gap-1.5 text-[#8B919E] hover:text-[#E5E7EB] transition-all cursor-pointer"
+                >
+                  <span className="w-8 h-8 rounded-full bg-white/[0.05] flex items-center justify-center">
+                    <Plus className="w-4 h-4" />
+                  </span>
+                  <span className="text-xs font-medium">Plant another</span>
+                </button>
+              )}
             </div>
 
             {/* Seedling Nursery (Low-pressure 3-day habit trials) */}

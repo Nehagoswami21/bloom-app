@@ -20,6 +20,7 @@ import {
 import { BloomProvider, useBloom } from './context/BloomContext';
 import Sidebar from './components/Sidebar';
 import BottomNav from './components/BottomNav';
+import EverythingSheet from './components/EverythingSheet';
 import QuickAddModal from './components/QuickAddModal';
 import FeedbackModal from './components/FeedbackModal';
 import OnboardingModal from './components/OnboardingModal';
@@ -177,6 +178,7 @@ function BloomShell() {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
+  const [everythingOpen, setEverythingOpen] = useState(false);
   const needsOnboarding = !data.profile?.name?.trim();
   const quickAddOpenRef = useRef(quickAddOpen);
   quickAddOpenRef.current = quickAddOpen;
@@ -332,7 +334,19 @@ function BloomShell() {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <BottomNav />
+      <BottomNav
+        onOpenQuickAdd={() => setQuickAddOpen(true)}
+        onOpenEverything={() => setEverythingOpen(true)}
+        everythingOpen={everythingOpen}
+      />
+
+      {/* Everything Rounded Bottom Sheet */}
+      <EverythingSheet
+        open={everythingOpen}
+        onClose={() => setEverythingOpen(false)}
+        onOpenFeedback={() => setFeedbackOpen(true)}
+        onOpenInstall={() => setInstallGuideOpen(true)}
+      />
 
       {/* Smart Quick-Add Modal */}
       <QuickAddModal open={quickAddOpen} onClose={() => setQuickAddOpen(false)} />

@@ -1,9 +1,10 @@
-import { MOBILE_NAV_ITEMS } from './Sidebar';
+import { BookMarked, CalendarDays, LayoutGrid, Plus, Sun } from 'lucide-react';
 import { useBloom } from '../context/BloomContext';
 
-const MORE_SUBTABS = new Set([
+const SHEET_SUBTABS = new Set([
   'more',
-  'library',
+  'goals',
+  'journal',
   'money',
   'vision',
   'notes',
@@ -14,8 +15,25 @@ const MORE_SUBTABS = new Set([
   'settings',
 ]);
 
-export default function BottomNav() {
+export default function BottomNav({ onOpenQuickAdd, onOpenEverything, everythingOpen = false }) {
   const { activeTab, setActiveTab } = useBloom();
+
+  const renderNavBtn = ({ id, label, icon: Icon, isActive, onClick }) => (
+    <button
+      key={id}
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-current={isActive ? 'page' : undefined}
+      style={isActive ? { color: 'var(--bloom-accent)' } : { color: 'var(--bloom-muted)' }}
+      className={`flex flex-col items-center justify-center min-h-[54px] rounded-2xl px-1 py-1.5 transition-all active:scale-95 cursor-pointer ${
+        isActive ? 'font-semibold' : 'opacity-80 hover:opacity-100 font-medium'
+      }`}
+    >
+      <Icon className="w-5 h-5 mb-0.5" strokeWidth={isActive ? 2.3 : 1.85} />
+      <span className="text-[10.5px] leading-tight truncate">{label}</span>
+    </button>
+  );
 
   return (
     <nav
@@ -25,35 +43,52 @@ export default function BottomNav() {
         borderColor: 'var(--bloom-border)',
         color: 'var(--bloom-text)',
       }}
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-md border-t px-2 pt-1.5 pb-safe shadow-[0_-8px_24px_rgba(0,0,0,0.35)]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-md border-t px-2 pt-1.5 pb-safe shadow-[0_-8px_24px_rgba(0,0,0,0.22)]"
     >
-      <div className="grid grid-cols-5 gap-1 max-w-lg mx-auto">
-        {MOBILE_NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const isActive =
-            item.id === 'more' ? MORE_SUBTABS.has(activeTab) : activeTab === item.id;
+      <div className="grid grid-cols-5 items-center gap-1 max-w-lg mx-auto">
+        {renderNavBtn({
+          id: 'today',
+          label: 'Today',
+          icon: Sun,
+          isActive: activeTab === 'today' && !everythingOpen,
+          onClick: () => setActiveTab('today'),
+        })}
 
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setActiveTab(item.id)}
-              aria-label={item.ariaLabel}
-              aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center min-h-[54px] rounded-2xl px-1 py-1.5 transition-all active:scale-95 cursor-pointer ${
-                isActive
-                  ? item.id === 'today'
-                    ? 'bg-[#F59E0B]/15 text-[#FBBF24]'
-                    : 'bg-[#6C9BF5]/15 text-[#8FB4FA]'
-                  : 'opacity-70 hover:opacity-100'
-              }`}
-            >
-              <Icon className="w-5 h-5 mb-0.5" strokeWidth={isActive ? 2.3 : 1.85} />
-              <span className={`text-[11px] leading-tight ${isActive ? 'font-semibold' : 'font-medium'}`}>
-                {item.label}
-              </span>
-            </button>
-          );
+        {renderNavBtn({
+          id: 'calendar',
+          label: 'Calendar',
+          icon: CalendarDays,
+          isActive: activeTab === 'calendar' && !everythingOpen,
+          onClick: () => setActiveTab('calendar'),
+        })}
+
+        {/* Minimal Center "+" Floating Quick Add */}
+        <div className="flex items-center justify-center">
+          <button
+            type="button"
+            onClick={onOpenQuickAdd}
+            aria-label="Quick add"
+            style={{ backgroundColor: 'var(--bloom-accent)' }}
+            className="w-12 h-12 -mt-4 rounded-full text-white flex items-center justify-center shadow-[0_8px_22px_rgba(0,0,0,0.28)] border-4 border-[var(--bloom-sidebar)] active:scale-92 transition-transform cursor-pointer"
+          >
+            <Plus className="w-5 h-5" strokeWidth={2.5} />
+          </button>
+        </div>
+
+        {renderNavBtn({
+          id: 'library',
+          label: 'Library',
+          icon: BookMarked,
+          isActive: activeTab === 'library' && !everythingOpen,
+          onClick: () => setActiveTab('library'),
+        })}
+
+        {renderNavBtn({
+          id: 'everything',
+          label: 'Everything',
+          icon: LayoutGrid,
+          isActive: everythingOpen || SHEET_SUBTABS.has(activeTab),
+          onClick: onOpenEverything,
         })}
       </div>
     </nav>

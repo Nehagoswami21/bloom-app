@@ -268,6 +268,29 @@ export const SEASONS = {
   },
 };
 
+export const HERO_SCENES = {
+  meadow: {
+    id: 'meadow',
+    label: 'Meadow',
+    subtitle: 'Rolling hills & blooms',
+  },
+  'coral-reef': {
+    id: 'coral-reef',
+    label: 'Coral Reef',
+    subtitle: 'Tap a shell to find its pearl',
+  },
+  'night-sky': {
+    id: 'night-sky',
+    label: 'Night Sky',
+    subtitle: 'Stars & sky lanterns',
+  },
+  'koi-pond': {
+    id: 'koi-pond',
+    label: 'Koi Pond',
+    subtitle: 'Ripples & lotus blooms',
+  },
+};
+
 export function resolveSeason(seasonMode = 'auto') {
   if (seasonMode && seasonMode !== 'auto' && SEASONS[seasonMode]) {
     return seasonMode;
@@ -609,6 +632,7 @@ function buildSeedState() {
       roomTheme: 'midnight',
       accentColor: '#6C9BF5',
       meadowSky: 'auto',
+      heroScene: 'meadow',
       readingGoalYear: 24,
       finishedBooksBaseline: 7,
     },
@@ -1047,6 +1071,7 @@ function buildEmptyState() {
       roomTheme: 'midnight',
       accentColor: '#6C9BF5',
       meadowSky: 'auto',
+      heroScene: 'meadow',
       seasonMode: 'spring',
       readingGoalYear: 12,
       finishedBooksBaseline: 0,
@@ -1116,6 +1141,7 @@ function sanitizeUserState(parsed) {
       ...(parsed.profile || {}),
       accountType: parsed.profile?.accountType === 'work' ? 'work' : 'personal',
       roomTheme: normalizeThemeKey(parsed.profile?.roomTheme || empty.profile.roomTheme),
+      heroScene: HERO_SCENES[parsed.profile?.heroScene] ? parsed.profile.heroScene : 'meadow',
       seasonMode: parsed.profile?.seasonMode || empty.profile.seasonMode,
     },
     work: {

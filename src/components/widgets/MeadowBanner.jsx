@@ -1,13 +1,21 @@
-import { useEffect, useState } from 'react';
-import { Flame, History, Moon, Sparkles, Sun, Sunrise, Sunset } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Flame, History, Moon, Palette, Sparkles, Sun, Sunrise, Sunset } from 'lucide-react';
 import {
   getTodayKey,
+  HERO_SCENES,
   PASTEL_THEMES,
   resolveSeason,
   SEASONS,
   shiftDateKey,
   useBloom,
 } from '../../context/BloomContext';
+import {
+  CoralReefScene,
+  KoiPondScene,
+  NightSkyScene,
+  SceneThumbnail,
+  TOTAL_CORAL_SHELLS,
+} from './HeroScenes';
 
 const SEASON_HILL_OVERRIDES = {
   spring: null,
@@ -435,6 +443,42 @@ function MeadowBotanicalSlot({ x, y, stem, type, petalColor, completed, delayMs,
 export default function MeadowBanner() {
   const { data, forestStats, updateProfile, openDayMemory } = useBloom();
   const [scrollFactor, setScrollFactor] = useState(0);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerRef = useRef(null);
+
+  const today = getTodayKey();
+  const pearlStorageKey = `bloom_coral_pearls_${today}`;
+  const [openedShells, setOpenedShells] = useState(() => {
+    try {
+      const saved = localStorage.getItem(pearlStorageKey);
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(pearlStorageKey);
+      const parsed = saved ? JSON.parse(saved) : [];
+      setOpenedShells(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      setOpenedShells([]);
+    }
+  }, [pearlStorageKey]);
+
+  const handleToggleShell = (shellId) => {
+    setOpenedShells((prev) => {
+      const next = prev.includes(shellId) ? prev.filter((id) => id !== shellId) : [...prev, shellId];
+      try {
+        localStorage.setItem(pearlStorageKey, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     const onScroll = () => {
@@ -446,8 +490,26 @@ export default function MeadowBanner() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const today = getTodayKey();
+  useEffect(() => {
+    if (!pickerOpen) return undefined;
+    const onDown = (e) => {
+      if (pickerRef.current && !pickerRef.current.contains(e.target)) {
+        setPickerOpen(false);
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') setPickerOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [pickerOpen]);
+
   const completedCount = data.habits.filter((h) => h.completedDates.includes(today)).length;
+  const activeScene = HERO_SCENES[data.profile?.heroScene] ? data.profile.heroScene : 'meadow';
 
   const savedSky = data.profile?.meadowSky;
   const activeSky =
@@ -472,32 +534,58 @@ export default function MeadowBanner() {
   const sunCy = sky.sunCy + scrollFactor * 26;
   const moonCy = activeSky === 'night' ? 84 + scrollFactor * 24 : 230;
 
-  const pillSurfaceClass = sky.isLightSky
+  const isSceneTextLight =
+    activeScene === 'night-sky' ||
+    activeScene === 'koi-pond' ||
+    (activeScene === 'coral-reef' && (activeSky === 'sunset' || activeSky === 'night')) ||
+    (activeScene === 'meadow' && !sky.isLightSky);
+
+  const heroTextColor = isSceneTextLight ? '#F7F9FC' : '#163042';
+  const heroSubColor = isSceneTextLight ? 'rgba(235, 243, 255, 0.86)' : '#2F4C60';
+
+  const pillSurfaceClass = !isSceneTextLight
     ? 'bg-white/70 border-white/85 text-[#1E3446] shadow-xs'
     : 'bg-black/35 border-white/20 text-white';
 
   return (
-    <header className="relative overflow-hidden rounded-2xl border border-[#2A2D35] shadow-bloom h-[280px] md:h-[300px] flex flex-col justify-between">
-      {/* Layer 1: Smooth Sky Gradients */}
-      {Object.entries(SKY_PRESETS).map(([key, preset]) => (
-        <div
-          key={key}
-          aria-hidden="true"
-          style={{ background: preset.gradient }}
-          className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
-            activeSky === key ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
-      ))}
+    <div className="space-y-3">
+      <header className="relative overflow-hidden rounded-3xl border border-[#2A2D35]/70 shadow-bloom h-[250px] sm:h-[280px] md:h-[300px] flex flex-col justify-between">
+        {/* Scene Background Layer */}
+        {activeScene === 'coral-reef' ? (
+          <CoralReefScene
+            activeSky={activeSky}
+            openedShells={openedShells}
+            onToggleShell={handleToggleShell}
+          />
+        ) : activeScene === 'night-sky' ? (
+          <NightSkyScene
+            completedCount={completedCount}
+            totalHabits={data.habits.length}
+          />
+        ) : activeScene === 'koi-pond' ? (
+          <KoiPondScene activeSky={activeSky} completedCount={completedCount} />
+        ) : (
+          <>
+            {/* Layer 1: Smooth Sky Gradients */}
+            {Object.entries(SKY_PRESETS).map(([key, preset]) => (
+              <div
+                key={key}
+                aria-hidden="true"
+                style={{ background: preset.gradient }}
+                className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+                  activeSky === key ? 'opacity-100' : 'opacity-0'
+                }`}
+              />
+            ))}
 
-      {/* Layer 2: Wide 1200x300 Panoramic Scene (Upper 60% = open sky; Lower 40% = mountains, lake, hills) */}
-      <svg
-        viewBox="0 0 1200 300"
-        className="absolute inset-0 w-full h-full pointer-events-none select-none"
-        role="img"
-        aria-label={`Meadow panorama at ${sky.label} with ${completedCount} blooming flowers`}
-        preserveAspectRatio="xMidYMid slice"
-      >
+            {/* Layer 2: Wide 1200x300 Panoramic Scene (Upper 60% = open sky; Lower 40% = mountains, lake, hills) */}
+            <svg
+              viewBox="0 0 1200 300"
+              className="absolute inset-0 w-full h-full pointer-events-none select-none"
+              role="img"
+              aria-label={`Meadow panorama at ${sky.label} with ${completedCount} blooming flowers`}
+              preserveAspectRatio="xMidYMid slice"
+            >
         <defs>
           <radialGradient id="softhourSunDisc" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="#FFF7C2" />
@@ -964,98 +1052,206 @@ export default function MeadowBanner() {
           ))}
         </g>
       </svg>
+          </>
+        )}
 
-      {/* Top Overlay: Left Crisp Greeting + Right Stacked Frosted Pills */}
-      <div className="relative z-10 p-5 sm:p-7 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-        <div>
+      {/* Top Overlay: Calm Greeting + Discreet Right Pills */}
+      <div className="relative z-10 p-5 sm:p-7 flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 pointer-events-none">
+        <div className="max-w-md">
           <h1
-            className="font-serif text-3xl sm:text-4xl font-medium tracking-tight transition-colors duration-700"
-            style={{ color: sky.textColor }}
+            className="font-serif text-[28px] sm:text-4xl font-medium tracking-tight leading-tight transition-colors duration-700"
+            style={{ color: heroTextColor }}
           >
             {greetingText}
           </h1>
           <p
             className="text-xs sm:text-sm font-medium mt-1.5 transition-colors duration-700"
-            style={{ color: sky.subColor }}
+            style={{ color: heroSubColor }}
           >
-            {formattedDate} · {completedCount} of {data.habits.length} in bloom
-            {completedCount >= 2
-              ? activeSky === 'night' || activeSky === 'sunset'
-                ? ' · fireflies out'
-                : ' · pollinators visiting'
-              : ''}
-            {' · '}
-            {SEASONS[activeSeason]?.label}
+            {activeScene === 'coral-reef' ? (
+              <>
+                Tap a shell to find its pearl
+                {openedShells.length > 0 && ` · ${openedShells.length}/${TOTAL_CORAL_SHELLS} found`}
+              </>
+            ) : (
+              <>
+                {formattedDate}
+                {completedCount >= 2 && activeScene === 'meadow'
+                  ? activeSky === 'night' || activeSky === 'sunset'
+                    ? ' · fireflies out'
+                    : ' · pollinators visiting'
+                  : activeScene === 'meadow'
+                  ? ` · ${SEASONS[activeSeason]?.label}`
+                  : activeScene === 'night-sky'
+                  ? ` · ${completedCount} lantern${completedCount === 1 ? '' : 's'} glowing`
+                  : ` · ${Math.min(5, completedCount)} lotus bloom${completedCount === 1 ? '' : 's'}`}
+              </>
+            )}
           </p>
         </div>
 
-        {/* Top-Right Stacked Pills: Row 1 = Streak + XP, Row 2 = 4 Sky Icon Toggles */}
-        <div className="flex flex-col items-start sm:items-end gap-2 self-start sm:self-auto">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className={`inline-flex items-center gap-1 px-3 py-1 rounded-full backdrop-blur-md border text-xs font-semibold transition-colors duration-500 ${pillSurfaceClass}`}
-            >
-              <Flame className="w-3.5 h-3.5 text-[#E58A16]" />
-              <span>{forestStats.bestStreak} days</span>
-            </span>
-
-            <span
-              className={`inline-flex items-center gap-1 px-3 py-1 rounded-full backdrop-blur-md border text-xs font-semibold transition-colors duration-500 ${pillSurfaceClass}`}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#4A80E8]" />
-              <span>{forestStats.todayXp} XP today</span>
-            </span>
-
-            <button
-              type="button"
-              onClick={() => openDayMemory(shiftDateKey(today, -1))}
-              title="Revisit yesterday's full snapshot"
-              className={`inline-flex items-center gap-1 px-3 py-1 rounded-full backdrop-blur-md border text-xs font-semibold transition-colors duration-300 cursor-pointer hover:opacity-90 ${pillSurfaceClass}`}
-            >
-              <History className="w-3.5 h-3.5" />
-              <span>Yesterday</span>
-            </button>
-          </div>
-
-          <div
-            role="group"
-            aria-label="Sky time of day"
-            className={`inline-flex items-center gap-1 rounded-full backdrop-blur-md border p-1 transition-colors duration-500 ${
-              sky.isLightSky
-                ? 'bg-[#1E3446]/18 border-white/65'
-                : 'bg-black/40 border-white/20'
-            }`}
+        {/* Discreet Streak / XP / Yesterday Badges */}
+        <div className="flex items-center gap-1.5 flex-wrap pointer-events-auto self-start sm:self-auto">
+          <span
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full backdrop-blur-md border text-[11px] font-semibold transition-colors duration-500 ${pillSurfaceClass}`}
           >
-            {Object.entries(SKY_PRESETS).map(([key, preset]) => {
-              const Icon = preset.icon;
-              const selected = activeSky === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => updateProfile({ meadowSky: key })}
-                  aria-label={`${preset.label} sky`}
-                  title={preset.label}
-                  style={
-                    selected
-                      ? { backgroundColor: '#FFFFFF', color: '#102436' }
-                      : undefined
-                  }
-                  className={`w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                    selected
-                      ? 'bg-white shadow-sm ring-1 ring-black/10 scale-105'
-                      : sky.isLightSky
-                      ? 'text-[#1E3446]/80 hover:text-[#102436] hover:bg-white/40'
-                      : 'text-white/80 hover:text-white hover:bg-white/15'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" strokeWidth={selected ? 2.4 : 2} />
-                </button>
-              );
-            })}
-          </div>
+            <Flame className="w-3.5 h-3.5 text-[#E58A16]" />
+            <span>{forestStats.bestStreak}d</span>
+          </span>
+
+          <span
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full backdrop-blur-md border text-[11px] font-semibold transition-colors duration-500 ${pillSurfaceClass}`}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#4A80E8]" />
+            <span>{forestStats.todayXp} XP</span>
+          </span>
+
+          <button
+            type="button"
+            onClick={() => openDayMemory(shiftDateKey(today, -1))}
+            title="Revisit yesterday's full snapshot"
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full backdrop-blur-md border text-[11px] font-semibold transition-colors duration-300 cursor-pointer hover:opacity-90 ${pillSurfaceClass}`}
+          >
+            <History className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Yesterday</span>
+          </button>
         </div>
       </div>
     </header>
+
+      {/* Floating Pill Bar Below Scene: Morning/Day/Sunset/Night | 0/X in bloom | Palette 2×2 Picker */}
+      <div className="relative flex items-center justify-between gap-2 px-1">
+        {/* Time-of-day Segmented Pill */}
+        <div
+          role="group"
+          aria-label="Sky time of day"
+          style={{
+            backgroundColor: 'var(--bloom-surface)',
+            borderColor: 'var(--bloom-border)',
+          }}
+          className="inline-flex items-center gap-0.5 rounded-full border p-1 shadow-bloom-sm backdrop-blur-md"
+        >
+          {Object.entries(SKY_PRESETS).map(([key, preset]) => {
+            const Icon = preset.icon;
+            const selected = activeSky === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => updateProfile({ meadowSky: key })}
+                aria-label={`${preset.label} time of day`}
+                title={preset.label}
+                style={
+                  selected
+                    ? { backgroundColor: '#FFFFFF', color: '#102436' }
+                    : { color: 'var(--bloom-muted)' }
+                }
+                className={`w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                  selected ? 'shadow-sm ring-1 ring-black/10 scale-105' : 'hover:opacity-100'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" strokeWidth={selected ? 2.4 : 2} />
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 0/X in bloom Progress Pill */}
+        <div
+          style={{
+            backgroundColor: 'var(--bloom-surface)',
+            borderColor: 'var(--bloom-border)',
+            color: 'var(--bloom-text)',
+          }}
+          className="inline-flex items-center gap-2 rounded-full border px-3.5 py-2 shadow-bloom-sm backdrop-blur-md text-xs font-semibold tabular-nums"
+        >
+          <span
+            className="w-2 h-2 rounded-full transition-colors"
+            style={{
+              backgroundColor: completedCount > 0 ? '#7ED493' : '#94A3B8',
+              boxShadow: completedCount > 0 ? '0 0 8px rgba(126,212,147,0.75)' : 'none',
+            }}
+          />
+          <span>
+            {completedCount}/{data.habits.length} in bloom
+          </span>
+        </div>
+
+        {/* Palette Icon Button + 2x2 Visual Scene Picker Popover */}
+        <div ref={pickerRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setPickerOpen((v) => !v)}
+            aria-label="Choose scene theme"
+            aria-expanded={pickerOpen}
+            title="Switch hero scene"
+            style={{
+              backgroundColor: pickerOpen ? 'var(--bloom-accent)' : 'var(--bloom-surface)',
+              borderColor: pickerOpen ? 'var(--bloom-accent)' : 'var(--bloom-border)',
+              color: pickerOpen ? '#FFFFFF' : 'var(--bloom-text)',
+            }}
+            className="w-10 h-10 rounded-full border shadow-bloom-sm flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+          >
+            <Palette className="w-4 h-4" />
+          </button>
+
+          {pickerOpen && (
+            <div
+              role="dialog"
+              aria-label="Visual scene picker"
+              style={{
+                backgroundColor: 'var(--bloom-surface)',
+                borderColor: 'var(--bloom-border)',
+                color: 'var(--bloom-text)',
+              }}
+              className="animate-popover-in absolute right-0 top-12 z-50 w-[264px] rounded-3xl border p-3 shadow-2xl space-y-2"
+            >
+              <p
+                style={{ color: 'var(--bloom-muted)' }}
+                className="text-[11px] font-semibold uppercase tracking-[0.12em] px-1"
+              >
+                Choose your scene
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {Object.values(HERO_SCENES).map((scene) => {
+                  const selected = activeScene === scene.id;
+                  return (
+                    <button
+                      key={scene.id}
+                      type="button"
+                      onClick={() => {
+                        updateProfile({ heroScene: scene.id });
+                        setPickerOpen(false);
+                      }}
+                      style={{
+                        borderColor: selected ? 'var(--bloom-accent)' : 'var(--bloom-border)',
+                      }}
+                      className={`group rounded-2xl border-2 p-1.5 text-left transition-all cursor-pointer active:scale-95 ${
+                        selected ? 'ring-2 ring-[var(--bloom-accent)]/25' : 'hover:opacity-95'
+                      }`}
+                    >
+                      <div className="relative aspect-[100/58] w-full rounded-xl overflow-hidden">
+                        <SceneThumbnail sceneId={scene.id} />
+                        {selected && (
+                          <span
+                            style={{ backgroundColor: 'var(--bloom-accent)' }}
+                            className="absolute top-1 right-1 w-4 h-4 rounded-full text-white flex items-center justify-center shadow-sm"
+                          >
+                            <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                          </span>
+                        )}
+                      </div>
+                      <span className="block text-[11.5px] font-semibold mt-1.5 px-0.5 truncate">
+                        {scene.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
