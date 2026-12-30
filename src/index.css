@@ -1009,6 +1009,136 @@ input[type="range"].bloom-slider::-moz-range-thumb {
   animation: lanternFloat 5s ease-in-out infinite;
 }
 
+/* 3D Depth, Parallax & Tactile Card Animations (GPU-only, 60fps on mobile) */
+.bloom-3d-stage {
+  perspective: 1100px;
+  transform-style: preserve-3d;
+}
+
+.bloom-3d-card {
+  transform-style: preserve-3d;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease;
+  will-change: transform;
+}
+
+@keyframes jellyFloat3D {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scaleX(1) scaleY(1) rotate(-2deg);
+  }
+  25% {
+    transform: translate3d(4px, -9px, 0) scaleX(0.92) scaleY(1.09) rotate(1.5deg);
+  }
+  50% {
+    transform: translate3d(0, -16px, 0) scaleX(1.06) scaleY(0.94) rotate(2.5deg);
+  }
+  75% {
+    transform: translate3d(-4px, -7px, 0) scaleX(0.95) scaleY(1.05) rotate(-1deg);
+  }
+}
+
+.animate-jelly-3d {
+  animation: jellyFloat3D 5.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes lanternFloat3D {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1);
+  }
+  50% {
+    transform: translate3d(3px, -13px, 0) rotate(3deg) scale(1.05);
+  }
+}
+
+.animate-lantern-3d {
+  animation: lanternFloat3D 6.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes bloomPopover3D {
+  from {
+    opacity: 0;
+    transform: perspective(900px) rotateX(14deg) translate3d(0, 10px, -20px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) rotateX(0deg) translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-popover-in {
+  animation: bloomPopover3D 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-origin: bottom right;
+}
+
+@keyframes bloomSheet3D {
+  from {
+    opacity: 0.65;
+    transform: perspective(1000px) translate3d(0, 100%, 0) rotateX(7deg);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1000px) translate3d(0, 0, 0) rotateX(0deg);
+  }
+}
+
+.animate-sheet-up {
+  animation: bloomSheet3D 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-origin: bottom center;
+}
+
+@keyframes tile3DPop {
+  from {
+    opacity: 0;
+    transform: perspective(600px) translate3d(0, 12px, -14px) rotateX(16deg) scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(600px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+  }
+}
+
+.animate-tile-3d {
+  animation: tile3DPop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sheenSweep3D {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(220%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+.animate-sheen-3d {
+  animation: sheenSweep3D 750ms ease-out forwards;
+}
+
+@keyframes pearlSpinGlow {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.38;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 0.65;
+  }
+}
+
+.animate-pearl-halo {
+  animation: pearlSpinGlow 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 /* Subtle dark scrollbar */
 ::-webkit-scrollbar {
   width: 7px;

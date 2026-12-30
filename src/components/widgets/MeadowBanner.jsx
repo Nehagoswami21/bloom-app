@@ -444,7 +444,22 @@ export default function MeadowBanner() {
   const { data, forestStats, updateProfile, openDayMemory } = useBloom();
   const [scrollFactor, setScrollFactor] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const pickerRef = useRef(null);
+  const heroRef = useRef(null);
+
+  const handleHeroPointerMove = (e) => {
+    const el = heroRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2; // -1..1
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2; // -1..1
+    setTilt({
+      x: Math.max(-1, Math.min(1, nx)),
+      y: Math.max(-1, Math.min(1, ny)),
+    });
+  };
+  const resetTilt = () => setTilt({ x: 0, y: 0 });
 
   const today = getTodayKey();
   const pearlStorageKey = `bloom_coral_pearls_${today}`;
@@ -548,22 +563,40 @@ export default function MeadowBanner() {
     : 'bg-black/35 border-white/20 text-white';
 
   return (
-    <div className="space-y-3">
-      <header className="relative overflow-hidden rounded-3xl border border-[#2A2D35]/70 shadow-bloom h-[250px] sm:h-[280px] md:h-[300px] flex flex-col justify-between">
+    <div className="bloom-3d-stage space-y-0">
+      <header
+        ref={heroRef}
+        onPointerMove={handleHeroPointerMove}
+        onPointerLeave={resetTilt}
+        onPointerUp={resetTilt}
+        style={{
+          transform: `rotateX(${(-tilt.y * 3.2).toFixed(2)}deg) rotateY(${(tilt.x * 3.6).toFixed(2)}deg)`,
+        }}
+        className="bloom-3d-card relative overflow-hidden rounded-3xl border border-[#2A2D35]/70 shadow-bloom h-[268px] sm:h-[296px] md:h-[312px] flex flex-col justify-between"
+      >
         {/* Scene Background Layer */}
         {activeScene === 'coral-reef' ? (
           <CoralReefScene
             activeSky={activeSky}
             openedShells={openedShells}
             onToggleShell={handleToggleShell}
+            tiltX={tilt.x}
+            tiltY={tilt.y}
           />
         ) : activeScene === 'night-sky' ? (
           <NightSkyScene
             completedCount={completedCount}
             totalHabits={data.habits.length}
+            tiltX={tilt.x}
+            tiltY={tilt.y}
           />
         ) : activeScene === 'koi-pond' ? (
-          <KoiPondScene activeSky={activeSky} completedCount={completedCount} />
+          <KoiPondScene
+            activeSky={activeSky}
+            completedCount={completedCount}
+            tiltX={tilt.x}
+            tiltY={tilt.y}
+          />
         ) : (
           <>
             {/* Layer 1: Smooth Sky Gradients */}
@@ -1029,6 +1062,31 @@ export default function MeadowBanner() {
           </g>
         )}
 
+        {/* 3D Floating Sky Lanterns in Meadow at Sunset/Night */}
+        {(activeSky === 'night' || activeSky === 'sunset') && (
+          <g
+            style={{
+              transform: `translate3d(${(tilt.x * 11).toFixed(1)}px, ${(tilt.y * 8).toFixed(1)}px, 0)`,
+              transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+          >
+            {[
+              { x: 465, y: 148, d: '0s', s: 0.92 },
+              { x: 535, y: 120, d: '1.3s', s: 0.72 },
+              { x: 615, y: 158, d: '0.7s', s: 0.85 },
+              { x: 875, y: 140, d: '1.8s', s: 0.82 },
+            ].map((ln, i) => (
+              <g key={`ml_${i}`} transform={`translate(${ln.x}, ${ln.y}) scale(${ln.s})`}>
+                <g className="animate-lantern-3d" style={{ animationDelay: ln.d }}>
+                  <circle cx="0" cy="0" r="20" fill="rgba(255, 200, 96, 0.32)" />
+                  <rect x="-7" y="-10" width="14" height="17" rx="4.5" fill="#FDE09E" />
+                  <rect x="-4.5" y="-7" width="9" height="10" rx="2.5" fill="#FFF8D9" opacity="0.82" />
+                </g>
+              </g>
+            ))}
+          </g>
+        )}
+
         {/* Night Sparkles */}
         <g
           className="transition-opacity duration-1000"
@@ -1119,137 +1177,155 @@ export default function MeadowBanner() {
       </div>
     </header>
 
-      {/* Floating Pill Bar Below Scene: Morning/Day/Sunset/Night | 0/X in bloom | Palette 2×2 Picker */}
-      <div className="relative flex items-center justify-between gap-2 px-1">
-        {/* Time-of-day Segmented Pill */}
-        <div
-          role="group"
-          aria-label="Sky time of day"
-          style={{
-            backgroundColor: 'var(--bloom-surface)',
-            borderColor: 'var(--bloom-border)',
-          }}
-          className="inline-flex items-center gap-0.5 rounded-full border p-1 shadow-bloom-sm backdrop-blur-md"
-        >
-          {Object.entries(SKY_PRESETS).map(([key, preset]) => {
-            const Icon = preset.icon;
-            const selected = activeSky === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => updateProfile({ meadowSky: key })}
-                aria-label={`${preset.label} time of day`}
-                title={preset.label}
-                style={
-                  selected
-                    ? { backgroundColor: '#FFFFFF', color: '#102436' }
-                    : { color: 'var(--bloom-muted)' }
-                }
-                className={`w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                  selected ? 'shadow-sm ring-1 ring-black/10 scale-105' : 'hover:opacity-100'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" strokeWidth={selected ? 2.4 : 2} />
-              </button>
-            );
-          })}
-        </div>
-
-        {/* 0/X in bloom Progress Pill */}
-        <div
-          style={{
-            backgroundColor: 'var(--bloom-surface)',
-            borderColor: 'var(--bloom-border)',
-            color: 'var(--bloom-text)',
-          }}
-          className="inline-flex items-center gap-2 rounded-full border px-3.5 py-2 shadow-bloom-sm backdrop-blur-md text-xs font-semibold tabular-nums"
-        >
+      {/* Floating Pill Bar Overlapping Bottom Edge of Hero Scene */}
+      <div className="relative z-20 -mt-7 mx-2.5 sm:mx-5 flex items-center justify-between gap-2 rounded-[24px] border px-2.5 py-2 shadow-[0_14px_34px_-12px_rgba(12,16,32,0.38)] backdrop-blur-md"
+        style={{
+          backgroundColor: 'var(--bloom-surface)',
+          borderColor: 'var(--bloom-border)',
+          color: 'var(--bloom-text)',
+        }}
+      >
+        {/* Dynamic Progress Indicator (0/5 pearls on Coral Reef, 0/X in bloom elsewhere) */}
+        <div className="flex items-center gap-2 pl-0.5 min-w-0">
           <span
-            className="w-2 h-2 rounded-full transition-colors"
-            style={{
-              backgroundColor: completedCount > 0 ? '#7ED493' : '#94A3B8',
-              boxShadow: completedCount > 0 ? '0 0 8px rgba(126,212,147,0.75)' : 'none',
-            }}
-          />
-          <span>
-            {completedCount}/{data.habits.length} in bloom
+            style={{ backgroundColor: 'var(--bloom-surface-alt)', borderColor: 'var(--bloom-border)' }}
+            className="w-9 h-9 rounded-full border flex items-center justify-center shrink-0"
+          >
+            <span
+              className="w-2.5 h-2.5 rounded-full transition-colors"
+              style={{
+                backgroundColor:
+                  activeScene === 'coral-reef'
+                    ? openedShells.length > 0
+                      ? '#7D6BF0'
+                      : '#94A3B8'
+                    : completedCount > 0
+                    ? '#7ED493'
+                    : '#94A3B8',
+                boxShadow:
+                  (activeScene === 'coral-reef' ? openedShells.length : completedCount) > 0
+                    ? activeScene === 'coral-reef'
+                      ? '0 0 10px rgba(125,107,240,0.75)'
+                      : '0 0 10px rgba(126,212,147,0.75)'
+                    : 'none',
+              }}
+            />
           </span>
+          <div className="leading-tight truncate">
+            <div className="text-xs font-bold tabular-nums">
+              {activeScene === 'coral-reef'
+                ? `${openedShells.length}/${TOTAL_CORAL_SHELLS}`
+                : `${completedCount}/${data.habits.length}`}
+            </div>
+            <div style={{ color: 'var(--bloom-muted)' }} className="text-[10.5px] font-medium">
+              {activeScene === 'coral-reef' ? 'pearls' : 'in bloom'}
+            </div>
+          </div>
         </div>
 
-        {/* Palette Icon Button + 2x2 Visual Scene Picker Popover */}
-        <div ref={pickerRef} className="relative">
-          <button
-            type="button"
-            onClick={() => setPickerOpen((v) => !v)}
-            aria-label="Choose scene theme"
-            aria-expanded={pickerOpen}
-            title="Switch hero scene"
-            style={{
-              backgroundColor: pickerOpen ? 'var(--bloom-accent)' : 'var(--bloom-surface)',
-              borderColor: pickerOpen ? 'var(--bloom-accent)' : 'var(--bloom-border)',
-              color: pickerOpen ? '#FFFFFF' : 'var(--bloom-text)',
-            }}
-            className="w-10 h-10 rounded-full border shadow-bloom-sm flex items-center justify-center transition-all active:scale-95 cursor-pointer"
+        {/* Time-of-day Segmented Pill + Palette Icon Button */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div
+            role="group"
+            aria-label="Sky time of day"
+            style={{ backgroundColor: 'var(--bloom-surface-alt)' }}
+            className="inline-flex items-center gap-0.5 rounded-full p-0.5"
           >
-            <Palette className="w-4 h-4" />
-          </button>
+            {Object.entries(SKY_PRESETS).map(([key, preset]) => {
+              const Icon = preset.icon;
+              const selected = activeSky === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => updateProfile({ meadowSky: key })}
+                  aria-label={`${preset.label} time of day`}
+                  title={preset.label}
+                  style={
+                    selected
+                      ? { backgroundColor: '#6F5CE6', color: '#FFFFFF' }
+                      : { color: 'var(--bloom-muted)' }
+                  }
+                  className={`w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                    selected ? 'shadow-sm scale-105' : 'hover:opacity-100'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" strokeWidth={selected ? 2.4 : 2} />
+                </button>
+              );
+            })}
+          </div>
 
-          {pickerOpen && (
-            <div
-              role="dialog"
-              aria-label="Visual scene picker"
+          {/* Palette Icon Button + 3D Flip 2x2 Visual Scene Picker Popover */}
+          <div ref={pickerRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setPickerOpen((v) => !v)}
+              aria-label="Choose scene theme"
+              aria-expanded={pickerOpen}
+              title="Switch hero scene"
               style={{
-                backgroundColor: 'var(--bloom-surface)',
-                borderColor: 'var(--bloom-border)',
-                color: 'var(--bloom-text)',
+                backgroundColor: pickerOpen ? '#6F5CE6' : 'var(--bloom-surface-alt)',
+                color: pickerOpen ? '#FFFFFF' : 'var(--bloom-text)',
               }}
-              className="animate-popover-in absolute right-0 top-12 z-50 w-[264px] rounded-3xl border p-3 shadow-2xl space-y-2"
+              className="w-9 h-9 rounded-full flex items-center justify-center transition-all active:scale-95 cursor-pointer"
             >
-              <p
-                style={{ color: 'var(--bloom-muted)' }}
-                className="text-[11px] font-semibold uppercase tracking-[0.12em] px-1"
+              <Palette className="w-4 h-4" />
+            </button>
+
+            {pickerOpen && (
+              <div
+                role="dialog"
+                aria-label="Visual scene picker"
+                style={{
+                  backgroundColor: 'var(--bloom-surface)',
+                  borderColor: 'var(--bloom-border)',
+                  color: 'var(--bloom-text)',
+                }}
+                className="animate-popover-in absolute right-0 top-12 z-50 w-[268px] rounded-3xl border p-3 shadow-2xl space-y-2"
               >
-                Choose your scene
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                {Object.values(HERO_SCENES).map((scene) => {
-                  const selected = activeScene === scene.id;
-                  return (
-                    <button
-                      key={scene.id}
-                      type="button"
-                      onClick={() => {
-                        updateProfile({ heroScene: scene.id });
-                        setPickerOpen(false);
-                      }}
-                      style={{
-                        borderColor: selected ? 'var(--bloom-accent)' : 'var(--bloom-border)',
-                      }}
-                      className={`group rounded-2xl border-2 p-1.5 text-left transition-all cursor-pointer active:scale-95 ${
-                        selected ? 'ring-2 ring-[var(--bloom-accent)]/25' : 'hover:opacity-95'
-                      }`}
-                    >
-                      <div className="relative aspect-[100/58] w-full rounded-xl overflow-hidden">
-                        <SceneThumbnail sceneId={scene.id} />
-                        {selected && (
-                          <span
-                            style={{ backgroundColor: 'var(--bloom-accent)' }}
-                            className="absolute top-1 right-1 w-4 h-4 rounded-full text-white flex items-center justify-center shadow-sm"
-                          >
-                            <Check className="w-2.5 h-2.5" strokeWidth={3} />
-                          </span>
-                        )}
-                      </div>
-                      <span className="block text-[11.5px] font-semibold mt-1.5 px-0.5 truncate">
-                        {scene.label}
-                      </span>
-                    </button>
-                  );
-                })}
+                <p
+                  style={{ color: 'var(--bloom-muted)' }}
+                  className="text-[11px] font-semibold uppercase tracking-[0.12em] px-1"
+                >
+                  Choose your scene
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {Object.values(HERO_SCENES).map((scene) => {
+                    const selected = activeScene === scene.id;
+                    return (
+                      <button
+                        key={scene.id}
+                        type="button"
+                        onClick={() => {
+                          updateProfile({ heroScene: scene.id });
+                          setPickerOpen(false);
+                        }}
+                        style={{
+                          borderColor: selected ? '#6F5CE6' : 'var(--bloom-border)',
+                        }}
+                        className={`group rounded-2xl border-2 p-1.5 text-left transition-all cursor-pointer active:scale-95 ${
+                          selected ? 'ring-2 ring-[#6F5CE6]/25' : 'hover:opacity-95'
+                        }`}
+                      >
+                        <div className="relative aspect-[100/58] w-full rounded-xl overflow-hidden">
+                          <SceneThumbnail sceneId={scene.id} />
+                          {selected && (
+                            <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-white text-[#4A3DB8] flex items-center justify-center shadow-sm">
+                              <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                            </span>
+                          )}
+                        </div>
+                        <span className="block text-[11.5px] font-semibold mt-1.5 px-0.5 truncate">
+                          {scene.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </div>

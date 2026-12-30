@@ -342,10 +342,33 @@ export default function HabitCard({ habit, onEdit, onDelete }) {
   const HabitIcon = getHabitIconComponent(habit);
   const botanicalVariant = resolveHabitBotanicalVariant(habit);
 
+  const [cardTilt, setCardTilt] = useState({ x: 0, y: 0 });
+
+  const handleCardPointerMove = (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    setCardTilt({ x: nx, y: ny });
+  };
+
   return (
-    <div
-      className={`habit-card-${colorKey} group relative overflow-hidden rounded-2xl border-0 transition-all duration-300`}
-    >
+    <div className="bloom-3d-stage">
+      <div
+        onPointerMove={handleCardPointerMove}
+        onPointerLeave={() => setCardTilt({ x: 0, y: 0 })}
+        style={{
+          transform: `rotateX(${(-cardTilt.y * 5.5).toFixed(2)}deg) rotateY(${(cardTilt.x * 6.5).toFixed(2)}deg)`,
+        }}
+        className={`bloom-3d-card habit-card-${colorKey} group relative overflow-hidden rounded-2xl border-0 active:scale-[0.96]`}
+      >
+        {/* 3D Specular Sheen Sweep when blooming */}
+        {showXpFloat && (
+          <div
+            aria-hidden="true"
+            className="animate-sheen-3d pointer-events-none absolute inset-y-0 left-0 w-1/2 z-20 bg-gradient-to-r from-transparent via-white/35 to-transparent"
+          />
+        )}
       {/* Vertical Pastel Progress Fill with Smooth Wavy Top Edge */}
       {fillPct > 0 && (
         <div
@@ -484,6 +507,7 @@ export default function HabitCard({ habit, onEdit, onDelete }) {
           )}
         </div>
       )}
+    </div>
     </div>
   );
 }

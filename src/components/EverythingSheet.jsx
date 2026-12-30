@@ -120,7 +120,7 @@ export default function EverythingSheet({ open, onClose, onOpenFeedback, onOpenI
 
         {/* Section 1: Everything Pastel Squircle Grid */}
         <div className="grid grid-cols-4 gap-x-2 gap-y-4">
-          {EVERYTHING_TILES.map((tile) => {
+          {EVERYTHING_TILES.map((tile, idx) => {
             const Icon = tile.icon;
             const isActive = activeTab === tile.id;
             return (
@@ -128,7 +128,8 @@ export default function EverythingSheet({ open, onClose, onOpenFeedback, onOpenI
                 key={tile.id}
                 type="button"
                 onClick={() => navigateTo(tile.id)}
-                className="flex flex-col items-center gap-1.5 cursor-pointer group active:scale-95 transition-transform"
+                style={{ animationDelay: `${idx * 24}ms` }}
+                className="animate-tile-3d flex flex-col items-center gap-1.5 cursor-pointer group active:scale-95 transition-transform"
               >
                 <span
                   style={{ backgroundColor: tile.bg, color: tile.color }}
@@ -160,14 +161,15 @@ export default function EverythingSheet({ open, onClose, onOpenFeedback, onOpenI
             Life areas
           </p>
           <div className="grid grid-cols-4 gap-x-2 gap-y-4">
-            {LIFE_AREA_TILES.map((area) => {
+            {LIFE_AREA_TILES.map((area, idx) => {
               const Icon = area.icon;
               return (
                 <button
                   key={area.id}
                   type="button"
                   onClick={() => navigateTo(area.tab)}
-                  className="flex flex-col items-center gap-1.5 cursor-pointer group active:scale-95 transition-transform"
+                  style={{ animationDelay: `${(idx + 11) * 24}ms` }}
+                  className="animate-tile-3d flex flex-col items-center gap-1.5 cursor-pointer group active:scale-95 transition-transform"
                 >
                   <span
                     style={{ backgroundColor: area.bg, color: area.color }}
