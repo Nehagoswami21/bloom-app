@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Flower2, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { getTodayKey, useBloom } from '../context/BloomContext';
 
@@ -14,14 +14,26 @@ const SPECIMEN_SPECIES = [
 const SPECIES_MAP = Object.fromEntries(SPECIMEN_SPECIES.map((s) => [s.id, s]));
 
 function PressedSpecimenIllustration({ type }) {
+  const uid = useId().replace(/:/g, '');
   const sp = SPECIES_MAP[type] || SPECIES_MAP.blossom;
 
   return (
     <svg viewBox="0 0 120 135" className="w-28 h-32 mx-auto" aria-hidden="true">
+      <defs>
+        <radialGradient id={`hb_${uid}`} cx="50%" cy="85%" r="85%">
+          <stop offset="0%" stopColor={sp.accent} />
+          <stop offset="55%" stopColor={sp.petal} />
+          <stop offset="100%" stopColor="#FFF7FA" />
+        </radialGradient>
+        <linearGradient id={`hbl_${uid}`} x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stopColor="#4F6E4A" />
+          <stop offset="100%" stopColor="#8AA882" />
+        </linearGradient>
+      </defs>
       {/* Subtle pressed-flat botanical shadow */}
       <ellipse cx="60" cy="122" rx="22" ry="3.5" fill="rgba(30, 32, 40, 0.08)" />
 
-      {/* Dried slender stem */}
+      {/* Dried slender stem + veined pressed leaves */}
       <path
         d="M 60 120 Q 63 82 59 46"
         stroke="#5E7B59"
@@ -29,31 +41,34 @@ function PressedSpecimenIllustration({ type }) {
         strokeLinecap="round"
         fill="none"
       />
-      <path d="M 60 94 C 46 86, 36 74, 34 64 C 45 67, 54 78, 60 94 Z" fill="#6F8F69" opacity="0.88" />
-      <path d="M 60 80 C 74 72, 84 60, 86 50 C 75 53, 66 64, 60 80 Z" fill="#82A37B" opacity="0.88" />
+      <path d="M 60 94 C 46 86, 36 74, 34 64 C 45 67, 54 78, 60 94 Z" fill={`url(#hbl_${uid})`} opacity="0.9" />
+      <path d="M 59 92 Q 47 78 36 66" stroke="rgba(235,244,230,0.45)" strokeWidth="0.7" fill="none" />
+      <path d="M 60 80 C 74 72, 84 60, 86 50 C 75 53, 66 64, 60 80 Z" fill={`url(#hbl_${uid})`} opacity="0.9" />
+      <path d="M 61 78 Q 73 64 84 52" stroke="rgba(235,244,230,0.45)" strokeWidth="0.7" fill="none" />
 
-      {/* Washi tape holding dried stem down */}
+      {/* Translucent archival washi tape holding dried stem down */}
       <g transform="translate(60, 99) rotate(-8)">
         <rect
           x="-22"
           y="-6"
           width="44"
           height="12"
-          rx="1.5"
+          rx="1.2"
           fill="#EBDDC3"
-          opacity="0.84"
+          opacity="0.76"
           stroke="#D7C4A3"
           strokeWidth="0.7"
         />
       </g>
 
-      {/* Pressed-flat flower head */}
+      {/* Pressed-flat botanical flower head */}
       <g transform="translate(59, 44)">
         {type === 'peach-tulip' ? (
           <g>
-            <path d="M -14 4 C -17 -16, -9 -28, -1 -31 C 3 -22, 3 -9, -1 4 Z" fill="#E39780" />
-            <path d="M 14 4 C 17 -16, 9 -28, 1 -31 C -3 -22, -3 -9, 1 4 Z" fill={sp.petal} />
-            <path d="M -9 4 C -10 -18, -4 -30, 0 -33 C 4 -30, 10 -18, 9 4 Q 0 9 -9 4 Z" fill="#F8D2C3" />
+            <path d="M -14 4 C -17 -16, -9 -28, -1 -31 C 3 -22, 3 -9, -1 4 Z" fill="#DA8972" />
+            <path d="M 14 4 C 17 -16, 9 -28, 1 -31 C -3 -22, -3 -9, 1 4 Z" fill={`url(#hb_${uid})`} />
+            <path d="M -9 4 C -10 -18, -4 -30, 0 -33 C 4 -30, 10 -18, 9 4 Q 0 9 -9 4 Z" fill="#FCE2D6" opacity="0.92" />
+            <path d="M 0 3 L 0 -27" stroke="rgba(190,110,88,0.28)" strokeWidth="0.7" />
           </g>
         ) : type === 'white-sage' ? (
           <g>
@@ -76,37 +91,49 @@ function PressedSpecimenIllustration({ type }) {
                 rx={rx}
                 ry={ry}
                 transform={`rotate(${rot} ${dx} ${dy})`}
-                fill={idx % 2 === 0 ? '#CFDCD4' : '#E7EFEA'}
+                fill={idx % 2 === 0 ? '#CFDCD4' : '#EDF4EF'}
+                stroke="rgba(94,123,89,0.2)"
+                strokeWidth="0.5"
               />
             ))}
           </g>
         ) : type === 'maple' ? (
           <g>
             {[0, 50, -50, 105, -105].map((deg, idx) => (
-              <path
-                key={deg}
-                d="M 0 0 C -5 -10, -6 -22, 0 -29 C 6 -22, 5 -10, 0 0 Z"
-                fill={idx % 2 === 0 ? '#DF7649' : '#EC9B56'}
-                transform={`rotate(${deg})`}
-              />
+              <g key={deg} transform={`rotate(${deg})`}>
+                <path
+                  d="M 0 0 C -5 -10, -6 -22, 0 -29 C 6 -22, 5 -10, 0 0 Z"
+                  fill={idx % 2 === 0 ? '#DF7649' : '#EC9B56'}
+                />
+                <line x1="0" y1="-2" x2="0" y2="-24" stroke="rgba(120,46,20,0.3)" strokeWidth="0.7" />
+              </g>
             ))}
-            <circle cx="0" cy="0" r="3" fill="#8C3D1F" />
+            <circle cx="0" cy="0" r="2.8" fill="#8C3D1F" />
           </g>
         ) : (
           <g>
-            {[0, 60, 120, 180, 240, 300].map((deg, idx) => (
-              <ellipse
+            {[0, 72, 144, 216, 288].map((deg, idx) => (
+              <path
                 key={deg}
-                cx="0"
-                cy="-14"
-                rx="8.5"
-                ry="13"
-                fill={idx % 2 === 0 ? sp.petal : `${sp.petal}DD`}
+                d="M 0 0 C -9 -6, -12 -22, -2.5 -27 L 0 -23 L 2.5 -27 C 12 -22, 9 -6, 0 0 Z"
+                fill={`url(#hb_${uid})`}
+                opacity={idx % 2 === 0 ? 0.98 : 0.88}
                 transform={`rotate(${deg})`}
               />
             ))}
-            <circle cx="0" cy="0" r="6" fill={sp.accent} opacity="0.9" />
-            <circle cx="0" cy="0" r="3" fill="#F8DE88" />
+            <circle cx="0" cy="0" r="4.8" fill={sp.accent} opacity="0.88" />
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+              <line
+                key={deg}
+                x1="0"
+                y1="0"
+                x2={Math.cos((deg * Math.PI) / 180) * 9.5}
+                y2={Math.sin((deg * Math.PI) / 180) * 9.5}
+                stroke="rgba(220,178,94,0.8)"
+                strokeWidth="0.65"
+              />
+            ))}
+            <circle cx="0" cy="0" r="2.6" fill="#F8DE88" />
           </g>
         )}
       </g>

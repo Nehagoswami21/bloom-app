@@ -25,7 +25,7 @@ import QuickAddModal from './components/QuickAddModal';
 import FeedbackModal from './components/FeedbackModal';
 import OnboardingModal from './components/OnboardingModal';
 import DayMemoryModal from './components/DayMemoryModal';
-import InstallAppBanner, { InstallGuideModal } from './components/InstallAppBanner';
+import { InstallGuideModal } from './components/InstallAppBanner';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import Today from './pages/Today';
 import Calendar from './pages/Calendar';
@@ -275,23 +275,28 @@ function BloomShell() {
   return (
     <div
       style={{ backgroundColor: 'var(--bloom-bg)', color: 'var(--bloom-text)' }}
-      className="min-h-screen flex flex-col md:flex-row transition-colors duration-300"
+      className="relative min-h-screen flex flex-col md:flex-row transition-colors duration-300"
     >
+      {/* Scene-reactive Ambient Spatial Orb Backdrop (refracted by frosted glass UI) */}
+      <div
+        aria-hidden="true"
+        data-scene={data.profile?.heroScene || 'meadow'}
+        className="bloom-spatial-backdrop"
+      />
+
       {/* Desktop Left Icon Rail Sidebar */}
       <Sidebar
         onOpenQuickAdd={() => setQuickAddOpen(true)}
         onOpenFeedback={() => setFeedbackOpen(true)}
+        onOpenInstall={() => setInstallGuideOpen(true)}
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="relative z-10 flex-1 min-w-0 flex flex-col">
         {/* Compact Mobile Top Header */}
         <div
-          style={{
-            backgroundColor: 'var(--bloom-bg)',
-            borderColor: 'var(--bloom-border)',
-          }}
-          className="md:hidden sticky top-0 z-30 backdrop-blur-md border-b px-4 pt-safe pb-3 flex items-center justify-between"
+          style={{ borderColor: 'var(--bloom-border)' }}
+          className="bloom-spatial-topbar md:hidden sticky top-0 z-30 border-b px-4 pt-safe pb-3 flex items-center justify-between"
         >
           <div className="flex items-center gap-2">
             {canGoBack && activeTab !== 'today' && (
@@ -299,7 +304,12 @@ function BloomShell() {
                 type="button"
                 onClick={goBack}
                 aria-label="Go back"
-                className="w-9 h-9 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center active:scale-95 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--bloom-surface-alt)',
+                  borderColor: 'var(--bloom-border)',
+                  color: 'var(--bloom-text)',
+                }}
+                className="w-9 h-9 rounded-2xl border flex items-center justify-center active:scale-95 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
@@ -309,7 +319,14 @@ function BloomShell() {
               onClick={() => setActiveTab('today')}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <div className="w-9 h-9 rounded-2xl bg-[#4B8BF5]/15 border border-[#4B8BF5]/30 flex items-center justify-center text-[#8FB4FA]">
+              <div
+                style={{
+                  backgroundColor: 'var(--bloom-surface-alt)',
+                  borderColor: 'var(--bloom-border)',
+                  color: 'var(--bloom-accent)',
+                }}
+                className="w-9 h-9 rounded-2xl border flex items-center justify-center"
+              >
                 <Flower2 className="w-5 h-5" />
               </div>
               <span className="font-serif text-xl font-medium tracking-tight">
@@ -321,7 +338,8 @@ function BloomShell() {
           <button
             type="button"
             onClick={() => setQuickAddOpen(true)}
-            className="min-h-[36px] px-3.5 rounded-full bg-[#4B8BF5] hover:bg-[#3B7BE5] text-white text-xs font-semibold flex items-center gap-1.5 shadow-bloom-sm cursor-pointer"
+            style={{ backgroundColor: 'var(--bloom-accent)' }}
+            className="min-h-[36px] px-3.5 rounded-full hover:brightness-110 text-white text-xs font-semibold flex items-center gap-1.5 shadow-bloom-sm cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Quick Add</span>
@@ -357,11 +375,7 @@ function BloomShell() {
       {/* Past Day Time-Machine Snapshot Modal */}
       <DayMemoryModal />
 
-      {/* Install App Floating Prompt & Guide Modal */}
-      <InstallAppBanner
-        onOpenGuide={() => setInstallGuideOpen(true)}
-        hidden={needsOnboarding}
-      />
+      {/* Install App Guide Modal (triggered from Sidebar, Everything sheet, or Settings — never covers buttons!) */}
       <InstallGuideModal
         open={installGuideOpen}
         onClose={() => setInstallGuideOpen(false)}

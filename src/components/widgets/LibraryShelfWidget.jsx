@@ -558,7 +558,7 @@ export default function LibraryShelfWidget() {
                 <p className="text-[11px] font-semibold text-[#FFF8EE] leading-tight">
                   {totalFinishedYear} of {yearlyGoal}
                 </p>
-                <p className="text-[10px] text-[#DEC7AD]">in 2026</p>
+                <p className="text-[10px] text-[#DEC7AD]">in {new Date().getFullYear()}</p>
               </div>
             </button>
 

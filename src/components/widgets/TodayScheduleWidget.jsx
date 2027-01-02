@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Calendar as CalendarIcon, Clock, Plus, Trash2, X } from 'lucide-react';
-import { useBloom } from '../../context/BloomContext';
+import { Calendar as CalendarIcon, Check, Clock, Plus, Trash2, X } from 'lucide-react';
+import { getTodayKey, normalizeThemeKey, ROOM_THEMES, useBloom } from '../../context/BloomContext';
 
 function formatHour(hr) {
   const whole = Math.floor(hr);
@@ -24,12 +24,16 @@ const TIMELINE_START = 6;
 const TIMELINE_END = 22;
 
 export default function TodayScheduleWidget({ onNavigate }) {
-  const { data, addTimeBlock, deleteTimeBlock } = useBloom();
+  const { data, addTimeBlock, deleteTimeBlock, toggleTimeBlockDone } = useBloom();
+  const isDark = ROOM_THEMES[normalizeThemeKey(data.profile?.roomTheme)]?.isDark ?? true;
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const [startHour, setStartHour] = useState(10);
   const [durationHours, setDurationHours] = useState(1);
   const [color, setColor] = useState('sky');
+
+  const today = getTodayKey();
+  const doneBlockIds = data.completedBlocksByDate?.[today] || [];
 
   const jsDay = new Date().getDay();
   const mondayIdx = (jsDay + 6) % 7;
@@ -46,6 +50,43 @@ export default function TodayScheduleWidget({ onNavigate }) {
         .sort((a, b) => a.startHour - b.startHour),
     [data.timeBlocks, mondayIdx]
   );
+
+  // Interleave real blocks and real free-time gaps (>= 0.5h)
+  const timelineEntries = useMemo(() => {
+    const entries = [];
+    let cursor = TIMELINE_START;
+    blocks.forEach((blk) => {
+      const s = Number(blk.startHour);
+      const d = Number(blk.durationHours) || 1;
+      if (s - cursor >= 0.5) {
+        entries.push({
+          type: 'gap',
+          key: `gap_${cursor}_${s}`,
+          startHour: cursor,
+          endHour: s,
+          suggestedDuration: Math.min(2, Math.max(0.5, Math.floor((s - cursor) * 2) / 2)),
+        });
+      }
+      entries.push({ type: 'block', key: blk.id, block: blk });
+      cursor = Math.max(cursor, s + d);
+    });
+    if (TIMELINE_END - cursor >= 0.5) {
+      entries.push({
+        type: 'gap',
+        key: `gap_${cursor}_end`,
+        startHour: cursor,
+        endHour: TIMELINE_END,
+        suggestedDuration: Math.min(2, Math.max(0.5, Math.floor((TIMELINE_END - cursor) * 2) / 2)),
+      });
+    }
+    return entries;
+  }, [blocks]);
+
+  const openComposerForGap = (gap) => {
+    setStartHour(Math.round(gap.startHour * 2) / 2);
+    setDurationHours(Math.min(1, gap.suggestedDuration));
+    setAdding(true);
+  };
 
   const totalHours = blocks.reduce((sum, b) => sum + (Number(b.durationHours) || 1), 0);
 
@@ -64,14 +105,14 @@ export default function TodayScheduleWidget({ onNavigate }) {
   };
 
   return (
-    <section className="rounded-2xl bg-[#1B1D22] border border-[#2A2D35] p-5 shadow-bloom flex flex-col gap-4 text-[#F3F4F6]">
+    <section className="bloom-glass-card rounded-3xl p-5 flex flex-col gap-4">
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-serif text-xl sm:text-2xl font-medium text-[#F9FAFB]">
+          <h2 className="font-serif text-xl sm:text-2xl font-medium">
             Today&rsquo;s schedule
           </h2>
-          <p className="text-xs text-[#9CA3AF] mt-0.5 flex items-center gap-1.5">
+          <p style={{ color: 'var(--bloom-muted)' }} className="text-xs mt-0.5 flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-[#6C9BF5]" />
             <span>
               {blocks.length === 0
@@ -88,7 +129,12 @@ export default function TodayScheduleWidget({ onNavigate }) {
             <button
               type="button"
               onClick={() => onNavigate('calendar')}
-              className="min-h-[34px] px-3 rounded-full bg-white/[0.06] hover:bg-white/12 border border-[#2E323D] text-xs font-medium text-[#E5E7EB] flex items-center gap-1.5 cursor-pointer transition-colors"
+              style={{
+                backgroundColor: 'var(--bloom-surface-alt)',
+                borderColor: 'var(--bloom-border)',
+                color: 'var(--bloom-text)',
+              }}
+              className="min-h-[34px] px-3 rounded-full border text-xs font-medium flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity"
             >
               <CalendarIcon className="w-3.5 h-3.5" />
               <span>Week</span>
@@ -98,10 +144,20 @@ export default function TodayScheduleWidget({ onNavigate }) {
             type="button"
             onClick={() => setAdding((v) => !v)}
             aria-label={adding ? 'Close schedule form' : 'Add schedule block'}
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+            style={
               adding
-                ? 'bg-white/10 text-[#F3F4F6]'
-                : 'bg-[#4B8BF5] hover:bg-[#3B7BE5] text-white shadow-[0_4px_14px_-4px_rgba(75,139,245,0.65)]'
+                ? {
+                    backgroundColor: 'var(--bloom-surface-alt)',
+                    borderColor: 'var(--bloom-border)',
+                    color: 'var(--bloom-text)',
+                  }
+                : {
+                    backgroundColor: 'var(--bloom-accent)',
+                    boxShadow: '0 4px 14px -4px var(--bloom-accent)',
+                  }
+            }
+            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+              adding ? 'border hover:opacity-85' : 'text-white hover:brightness-110'
             }`}
           >
             {adding ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
@@ -113,7 +169,11 @@ export default function TodayScheduleWidget({ onNavigate }) {
       {adding && (
         <form
           onSubmit={handleAdd}
-          className="rounded-xl bg-[#141518] border border-[#2A2D35] p-3.5 space-y-2.5"
+          style={{
+            backgroundColor: 'var(--bloom-surface-alt)',
+            borderColor: 'var(--bloom-border)',
+          }}
+          className="rounded-xl border p-3.5 space-y-2.5"
         >
           <div className="flex flex-col sm:flex-row gap-2">
             <input
@@ -122,16 +182,26 @@ export default function TodayScheduleWidget({ onNavigate }) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="What are you making time for?"
-              className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#1B1D22] border border-[#2A2D35] text-xs text-[#F3F4F6] focus:outline-none focus:border-[#4B8BF5]"
+              style={{
+                backgroundColor: 'var(--bloom-surface)',
+                borderColor: 'var(--bloom-border)',
+                color: 'var(--bloom-text)',
+              }}
+              className="flex-1 min-h-[40px] px-3 rounded-xl border text-xs focus:outline-none focus:border-[#4B8BF5]"
             />
             <div className="flex items-center gap-2">
               <select
                 value={startHour}
                 onChange={(e) => setStartHour(Number(e.target.value))}
                 aria-label="Start hour"
-                className="flex-1 sm:flex-none min-h-[40px] px-2.5 rounded-xl bg-[#1B1D22] border border-[#2A2D35] text-xs text-[#F3F4F6]"
+                style={{
+                  backgroundColor: 'var(--bloom-surface)',
+                  borderColor: 'var(--bloom-border)',
+                  color: 'var(--bloom-text)',
+                }}
+                className="flex-1 sm:flex-none min-h-[40px] px-2.5 rounded-xl border text-xs"
               >
-                {Array.from({ length: 16 }, (_, i) => i + 6).map((hr) => (
+                {Array.from({ length: 32 }, (_, i) => 6 + i * 0.5).map((hr) => (
                   <option key={hr} value={hr}>
                     {formatHour(hr)}
                   </option>
@@ -141,7 +211,12 @@ export default function TodayScheduleWidget({ onNavigate }) {
                 value={durationHours}
                 onChange={(e) => setDurationHours(Number(e.target.value))}
                 aria-label="Duration"
-                className="min-h-[40px] px-2.5 rounded-xl bg-[#1B1D22] border border-[#2A2D35] text-xs text-[#F3F4F6]"
+                style={{
+                  backgroundColor: 'var(--bloom-surface)',
+                  borderColor: 'var(--bloom-border)',
+                  color: 'var(--bloom-text)',
+                }}
+                className="min-h-[40px] px-2.5 rounded-xl border text-xs"
               >
                 {[0.5, 1, 1.5, 2, 3].map((d) => (
                   <option key={d} value={d}>
@@ -177,27 +252,32 @@ export default function TodayScheduleWidget({ onNavigate }) {
         </form>
       )}
 
-      {/* Clean Sky Rhythm Timeline Bar (pure visual time-of-day bar, zero text collisions) */}
-      <div className="rounded-xl overflow-hidden border border-[#2A2D35]">
-        <div
-          className="relative h-8 flex items-center justify-between px-3 text-[10px] font-semibold text-white/90"
-          style={{
-            background:
-              'linear-gradient(90deg, #4B799E 0%, #7EAFC9 32%, #DFAB87 68%, #47507B 100%)',
-          }}
-        >
-          {/* Scheduled block markers on the rhythm bar */}
+      {/* Multi-stop Time-of-Day Sky Gradient Backdrop (harmonized for dark obsidian & sunlit light themes!) */}
+      <div
+        className="relative overflow-hidden rounded-2xl border border-white/15 p-3.5 space-y-2.5"
+        style={{
+          background: isDark
+            ? 'linear-gradient(120deg, #27324F 0%, #2D4A6B 36%, #4F3A56 72%, #222040 100%)'
+            : 'linear-gradient(110deg, #F6CBAF 0%, #8FC5E8 34%, #E89C82 68%, #47427A 100%)',
+        }}
+      >
+        <div className="flex items-center justify-between text-[10px] font-semibold text-white drop-shadow-xs px-0.5">
+          <span>6a</span>
+          <span>12p</span>
+          <span>6p</span>
+          <span>10p</span>
+        </div>
+
+        {/* Visual block ribbon + current time needle */}
+        <div className="relative h-2.5 rounded-full bg-black/20 overflow-hidden">
           {blocks.map((blk) => {
             const left = Math.max(
               0,
               Math.min(96, ((blk.startHour - TIMELINE_START) / (TIMELINE_END - TIMELINE_START)) * 100)
             );
             const width = Math.max(
-              3,
-              Math.min(
-                100 - left,
-                ((blk.durationHours || 1) / (TIMELINE_END - TIMELINE_START)) * 100
-              )
+              4,
+              Math.min(100 - left, ((blk.durationHours || 1) / (TIMELINE_END - TIMELINE_START)) * 100)
             );
             const accent = ACCENT_BAR[blk.color] || ACCENT_BAR.sky;
             return (
@@ -205,112 +285,105 @@ export default function TodayScheduleWidget({ onNavigate }) {
                 key={`bar_${blk.id}`}
                 title={`${blk.title} (${formatHour(blk.startHour)})`}
                 style={{ left: `${left}%`, width: `${width}%`, backgroundColor: accent.bar }}
-                className="absolute bottom-0.5 h-1.5 rounded-full opacity-95"
+                className="absolute inset-y-0 rounded-full"
               />
             );
           })}
-
-          {/* Current time indicator */}
-          <div
+          <span
             aria-hidden="true"
-            style={{ left: `${nowPct}%` }}
-            className="absolute inset-y-0 w-[2px] bg-white shadow-[0_0_8px_rgba(255,255,255,0.9)]"
+            style={{ left: `${nowPct}%`, backgroundColor: '#FFFFFF' }}
+            className="absolute inset-y-0 w-[2.5px] shadow-[0_0_8px_#FFFFFF]"
+          />
+        </div>
+
+        {/* Clean White Translucent Event Cards + Real Free-Time Gap Pills */}
+        {blocks.length === 0 ? (
+          <button
+            type="button"
+            onClick={() => openComposerForGap({ startHour: 10, endHour: TIMELINE_END, suggestedDuration: 1 })}
+            className="w-full rounded-xl border border-dashed border-white/65 bg-white/20 backdrop-blur-md px-3.5 py-3 text-center text-xs font-semibold text-white cursor-pointer hover:bg-white/30 transition-colors"
           >
-            <span className="absolute top-1 -translate-x-1/2 w-2 h-2 rounded-full bg-white" />
-          </div>
+            + Free until 10:00 PM — tap to plan a calm block
+          </button>
+        ) : (
+          <div className="space-y-1.5">
+            {timelineEntries.map((entry) => {
+              if (entry.type === 'gap') {
+                return (
+                  <button
+                    key={entry.key}
+                    type="button"
+                    onClick={() => openComposerForGap(entry)}
+                    className="w-full rounded-xl border border-dashed border-white/60 bg-black/26 hover:bg-black/36 px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-white cursor-pointer transition-colors"
+                  >
+                    <span>+ Free until {formatHour(entry.endHour)}</span>
+                    <span className="text-[10px] opacity-80 tabular-nums">
+                      from {formatHour(entry.startHour)}
+                    </span>
+                  </button>
+                );
+              }
 
-          <span className="relative z-10 drop-shadow-xs">6a</span>
-          <span className="relative z-10 drop-shadow-xs">12p</span>
-          <span className="relative z-10 drop-shadow-xs">6p</span>
-          <span className="relative z-10 drop-shadow-xs">10p</span>
-        </div>
-      </div>
-
-      {/* Tidy Chronological Agenda List */}
-      {blocks.length === 0 ? (
-        <div className="rounded-xl bg-[#141518] border border-dashed border-[#2A2D35] px-4 py-6 text-center space-y-1.5">
-          <p className="text-sm font-serif text-[#F3F4F6]">Clear sky ahead</p>
-          <p className="text-xs text-[#9CA3AF]">
-            Tap <span className="font-semibold text-[#6C9BF5]">+</span> to set aside a calm block for today.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {blocks.map((blk) => {
-            const accent = ACCENT_BAR[blk.color] || ACCENT_BAR.sky;
-            const endHour = blk.startHour + (Number(blk.durationHours) || 1);
-            const isNow =
-              currentDecimalHour >= blk.startHour && currentDecimalHour < endHour;
-            const isPast = currentDecimalHour >= endHour;
-
-            return (
-              <div
-                key={blk.id}
-                className={`group flex items-center gap-3 rounded-xl px-3.5 py-2.5 border transition-colors ${
-                  isNow
-                    ? 'bg-[#141518] border-[#4B8BF5]/50'
-                    : 'bg-[#141518] border-[#262932]'
-                }`}
-              >
-                {/* Left colored stripe */}
-                <span
-                  aria-hidden="true"
-                  style={{ backgroundColor: accent.bar }}
-                  className="w-1.5 h-9 rounded-full shrink-0"
-                />
-
-                {/* Fixed tidy time slot column */}
-                <div className="w-[74px] shrink-0">
-                  <p className="text-xs font-semibold text-[#F3F4F6] tabular-nums leading-tight">
+              const blk = entry.block;
+              const accent = ACCENT_BAR[blk.color] || ACCENT_BAR.sky;
+              const endHour = blk.startHour + (Number(blk.durationHours) || 1);
+              const isPast = currentDecimalHour >= endHour;
+              const isDone = doneBlockIds.includes(blk.id);
+              return (
+                <div
+                  key={blk.id}
+                  style={{
+                    backgroundColor: isDone ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 255, 255, 0.90)',
+                    color: '#1E2430',
+                  }}
+                  className="group rounded-xl px-3 py-2 backdrop-blur-md shadow-xs flex items-center gap-2.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleTimeBlockDone(blk.id, today)}
+                    aria-pressed={isDone}
+                    aria-label={isDone ? `Mark ${blk.title} incomplete` : `Mark ${blk.title} complete`}
+                    style={{
+                      backgroundColor: isDone ? accent.bar : 'transparent',
+                      borderColor: isDone ? accent.bar : '#94A3B8',
+                      color: '#FFFFFF',
+                    }}
+                    className="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 cursor-pointer transition-all"
+                  >
+                    {isDone && <Check className="w-3 h-3" strokeWidth={3} />}
+                  </button>
+                  <span
+                    aria-hidden="true"
+                    style={{ backgroundColor: accent.bar }}
+                    className="w-1 h-7 rounded-full shrink-0"
+                  />
+                  <div className="w-[66px] shrink-0 text-[11px] font-semibold tabular-nums leading-tight text-[#334155]">
                     {formatHour(blk.startHour)}
-                  </p>
-                  <p className="text-[11px] text-[#9CA3AF] tabular-nums leading-tight mt-0.5">
-                    {formatHour(endHour)}
-                  </p>
-                </div>
-
-                {/* Title + tidy status / duration */}
-                <div className="flex-1 min-w-0">
+                    <span className="block text-[10px] font-normal text-[#64748B]">
+                      {blk.durationHours || 1}h
+                    </span>
+                  </div>
                   <p
-                    className={`text-sm font-medium truncate ${
-                      isPast ? 'text-[#9CA3AF] line-through decoration-[#6B7280]' : 'text-[#F3F4F6]'
+                    className={`flex-1 min-w-0 text-xs font-semibold truncate ${
+                      isDone ? 'line-through opacity-55' : isPast ? 'opacity-72' : ''
                     }`}
                   >
                     {blk.title}
                   </p>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <span
-                      style={{ backgroundColor: accent.bg, color: accent.bar }}
-                      className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold"
-                    >
-                      {blk.durationHours || 1}h
-                    </span>
-                    {isNow && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#65B278]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#65B278] animate-pulse" />
-                        Now
-                      </span>
-                    )}
-                    {isPast && (
-                      <span className="text-[10px] font-medium text-[#6B7280]">Done</span>
-                    )}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => deleteTimeBlock(blk.id)}
+                    aria-label={`Remove ${blk.title}`}
+                    className="w-7 h-7 rounded-lg text-[#64748B] hover:text-red-500 flex items-center justify-center shrink-0 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-
-                {/* Always tappable delete icon on Android touchscreens */}
-                <button
-                  type="button"
-                  onClick={() => deleteTimeBlock(blk.id)}
-                  aria-label={`Remove ${blk.title}`}
-                  className="w-8 h-8 rounded-lg text-[#9CA3AF] hover:text-red-400 hover:bg-red-500/10 opacity-75 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 flex items-center justify-center shrink-0 transition-opacity cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

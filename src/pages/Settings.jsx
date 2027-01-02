@@ -15,6 +15,7 @@ import {
   UserRoundPlus,
 } from 'lucide-react';
 import {
+  getTodayKey,
   normalizeThemeKey,
   RECOVERY_QUESTIONS,
   resolveSeason,
@@ -86,7 +87,7 @@ export default function Settings({ onOpenFeedback, onOpenInstall }) {
 
   const handleExport = async () => {
     const json = JSON.stringify(data, null, 2);
-    const filename = `bloom-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    const filename = `bloom-backup-${getTodayKey()}.json`;
 
     if (Capacitor.isNativePlatform()) {
       try {
@@ -290,10 +291,13 @@ export default function Settings({ onOpenFeedback, onOpenInstall }) {
                   key={season.id}
                   type="button"
                   onClick={() => updateProfile({ seasonMode: season.id })}
+                  style={{
+                    backgroundColor: selected ? 'var(--bloom-surface)' : 'var(--bloom-surface-alt)',
+                    borderColor: selected ? 'var(--bloom-accent)' : 'var(--bloom-border)',
+                    color: 'var(--bloom-text)',
+                  }}
                   className={`rounded-xl px-3 py-2.5 border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
-                    selected
-                      ? 'bg-[#141518] border-[#6C9BF5] ring-1 ring-[#6C9BF5]/40'
-                      : 'bg-[#141518]/60 border-[#2A2D35] hover:border-[#3A3F4B]'
+                    selected ? 'ring-1 ring-[var(--bloom-accent)]/40' : 'hover:opacity-90'
                   }`}
                 >
                   <span
@@ -301,8 +305,10 @@ export default function Settings({ onOpenFeedback, onOpenInstall }) {
                     style={{ backgroundColor: season.swatch }}
                   />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#F3F4F6] truncate">{season.label}</p>
-                    <p className="text-[10px] text-[#9CA3AF] truncate">{season.subtitle}</p>
+                    <p className="text-xs font-semibold truncate">{season.label}</p>
+                    <p style={{ color: 'var(--bloom-muted)' }} className="text-[10px] truncate">
+                      {season.subtitle}
+                    </p>
                   </div>
                 </button>
               );
@@ -573,7 +579,12 @@ export default function Settings({ onOpenFeedback, onOpenInstall }) {
             <button
               type="button"
               onClick={handleExport}
-              className="min-h-[48px] px-4 rounded-2xl bg-white hover:bg-[#FAF5E6] border border-[#EAD9AE] text-sm font-medium text-[#463A20] flex items-center justify-center gap-2 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--bloom-surface)',
+                borderColor: 'var(--bloom-border)',
+                color: 'var(--bloom-text)',
+              }}
+              className="min-h-[48px] px-4 rounded-2xl border hover:opacity-90 text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
             >
               <Download className="w-4 h-4" />
               <span>Export JSON</span>
@@ -582,7 +593,12 @@ export default function Settings({ onOpenFeedback, onOpenInstall }) {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="min-h-[48px] px-4 rounded-2xl bg-white hover:bg-[#FAF5E6] border border-[#EAD9AE] text-sm font-medium text-[#463A20] flex items-center justify-center gap-2 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--bloom-surface)',
+                borderColor: 'var(--bloom-border)',
+                color: 'var(--bloom-text)',
+              }}
+              className="min-h-[48px] px-4 rounded-2xl border hover:opacity-90 text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
             >
               <Upload className="w-4 h-4" />
               <span>Import JSON</span>
@@ -605,7 +621,12 @@ export default function Settings({ onOpenFeedback, onOpenInstall }) {
                 setConfirmClear(false);
                 setDataNotice('Sample preview loaded');
               }}
-              className="min-h-[48px] px-4 rounded-2xl bg-white/80 hover:bg-white border border-[#EAD9AE] text-sm font-medium text-[#5E4E2B] flex items-center justify-center gap-2 cursor-pointer"
+              style={{
+                backgroundColor: 'var(--bloom-surface)',
+                borderColor: 'var(--bloom-border)',
+                color: 'var(--bloom-text)',
+              }}
+              className="min-h-[48px] px-4 rounded-2xl border hover:opacity-90 text-sm font-medium flex items-center justify-center gap-2 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Load Sample Preview</span>

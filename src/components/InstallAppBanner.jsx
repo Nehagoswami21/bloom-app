@@ -150,7 +150,7 @@ export default function InstallAppBanner({ onOpenGuide, hidden = false }) {
   };
 
   return (
-    <div className="fixed bottom-[86px] md:bottom-5 right-3 left-3 md:left-auto md:w-[340px] z-40 rounded-2xl bg-[#1B1D22] border border-[#4B8BF5]/40 p-3 shadow-2xl flex items-center justify-between gap-2.5 text-[#F3F4F6]">
+    <div className="hidden md:flex fixed bottom-5 right-5 w-[340px] z-40 rounded-2xl bg-[#1B1D22] border border-[#4B8BF5]/40 p-3 shadow-2xl items-center justify-between gap-2.5 text-[#F3F4F6]">
       <div className="flex items-center gap-2.5 min-w-0">
         <span className="w-9 h-9 rounded-xl bg-[#4B8BF5]/15 border border-[#4B8BF5]/30 flex items-center justify-center text-[#9EC4EE] shrink-0">
           <Download className="w-4 h-4" />

@@ -77,7 +77,7 @@ export default function MoodCheckIn() {
           onChange={(e) => setMoodForDate(today, todayMood.mood, Number(e.target.value))}
           className="w-full bloom-slider cursor-pointer"
           style={{
-            background: `linear-gradient(to right, #F59E0B 0%, #F59E0B ${energyPct}%, #2A2D35 ${energyPct}%, #2A2D35 100%)`,
+            background: `linear-gradient(to right, #F59E0B 0%, #F59E0B ${energyPct}%, var(--bloom-border) ${energyPct}%, var(--bloom-border) 100%)`,
           }}
         />
       </div>

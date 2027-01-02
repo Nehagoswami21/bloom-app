@@ -6,6 +6,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Compass,
+  Download,
   Flower2,
   LayoutGrid,
   MessageSquareHeart,
@@ -21,6 +22,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { normalizeThemeKey, ROOM_THEMES, useBloom } from '../context/BloomContext';
+import { usePwaInstall } from '../hooks/usePwaInstall';
 
 export const SIDEBAR_ITEMS = [
   { id: 'today', label: 'Today', ariaLabel: 'Home / Today', icon: Sun },
@@ -45,7 +47,7 @@ export const MOBILE_NAV_ITEMS = [
   { id: 'more', label: 'More', ariaLabel: 'More pages and settings', icon: LayoutGrid },
 ];
 
-export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
+export default function Sidebar({ onOpenQuickAdd, onOpenFeedback, onOpenInstall }) {
   const {
     data,
     activeTab,
@@ -56,6 +58,7 @@ export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
     cycleRoomTheme,
     switchUserSession,
   } = useBloom();
+  const { isStandalone } = usePwaInstall();
 
   const currentThemeKey = normalizeThemeKey(data.profile?.roomTheme);
   const currentThemeLabel = ROOM_THEMES[currentThemeKey].label;
@@ -68,12 +71,8 @@ export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
   return (
     <aside
       aria-label="Primary sidebar navigation"
-      style={{
-        backgroundColor: 'var(--bloom-sidebar)',
-        borderColor: 'var(--bloom-border)',
-        color: 'var(--bloom-text)',
-      }}
-      className={`hidden md:flex flex-col shrink-0 sticky top-0 h-screen border-r transition-all duration-300 ease-out z-30 ${
+      style={{ color: 'var(--bloom-text)' }}
+      className={`bloom-spatial-rail hidden md:flex flex-col shrink-0 sticky top-0 h-screen border-r transition-all duration-300 ease-out z-30 ${
         sidebarCollapsed ? 'w-16 items-center' : 'w-[228px]'
       }`}
     >
@@ -93,7 +92,8 @@ export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
             onClick={onOpenQuickAdd}
             title="Smart Quick-Add (Ctrl+K)"
             aria-label="Quick Add"
-            className={`h-10 rounded-full bg-[#4B8BF5] hover:bg-[#3B7BE5] text-white flex items-center justify-center shadow-[0_0_20px_rgba(75,139,245,0.35)] transition-all active:scale-95 cursor-pointer ${
+            style={{ backgroundColor: 'var(--bloom-accent)' }}
+            className={`h-10 rounded-full hover:brightness-110 text-white flex items-center justify-center shadow-[0_6px_18px_-6px_var(--bloom-accent)] transition-all active:scale-95 cursor-pointer ${
               sidebarCollapsed ? 'w-10' : 'flex-1 px-3.5 gap-2'
             }`}
           >
@@ -106,7 +106,7 @@ export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
             onClick={toggleSidebar}
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={sidebarCollapsed ? 'Expand sidebar (>>)' : 'Collapse sidebar'}
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#8B919E] hover:text-white hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+            className="bloom-nav-hover w-9 h-9 rounded-xl flex items-center justify-center text-[var(--bloom-muted)] hover:text-[var(--bloom-text)] transition-colors cursor-pointer shrink-0"
           >
             {sidebarCollapsed ? (
               <ChevronsRight className="w-4 h-4" />
@@ -124,12 +124,12 @@ export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
           const isActive = activeTab === item.id;
           const isToday = item.id === 'today';
 
-          let activeStyle = 'bg-white/10 text-white border-white/15';
+          let activeStyle = 'bg-[var(--bloom-surface-alt)] text-[var(--bloom-text)] border-[var(--bloom-border)]';
           if (isActive && isToday) {
             activeStyle =
-              'bg-[#F59E0B]/15 text-[#FBBF24] border-[#F59E0B]/35 shadow-[0_0_16px_rgba(245,158,11,0.22)]';
+              'bg-[#F59E0B]/15 text-[#E5940A] border-[#F59E0B]/35 shadow-[0_0_16px_rgba(245,158,11,0.18)]';
           } else if (isActive) {
-            activeStyle = 'bg-[#6C9BF5]/15 text-[#8FB4FA] border-[#6C9BF5]/30';
+            activeStyle = 'bg-[#6C9BF5]/15 text-[#3B73E6] border-[#6C9BF5]/35';
           }
 
           return (
@@ -145,7 +145,7 @@ export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
               } min-h-[40px] gap-3 rounded-xl text-sm font-medium border transition-all cursor-pointer ${
                 isActive
                   ? activeStyle
-                  : 'border-transparent text-[#8B919E] hover:text-[#E5E7EB] hover:bg-white/5'
+                  : 'bloom-nav-hover border-transparent text-[var(--bloom-muted)] hover:text-[var(--bloom-text)]'
               }`}
             >
               <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
@@ -167,22 +167,37 @@ export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
           onClick={cycleRoomTheme}
           aria-label={`Switch theme (current: ${currentThemeLabel})`}
           title={`Theme: ${currentThemeLabel} (click to switch)`}
-          className={`w-full flex items-center ${
+          className={`bloom-nav-hover w-full flex items-center ${
             sidebarCollapsed ? 'justify-center px-0' : 'justify-start px-3'
-          } min-h-[38px] gap-3 rounded-xl text-sm font-medium border border-transparent opacity-80 hover:opacity-100 hover:bg-white/5 transition-all cursor-pointer`}
+          } min-h-[38px] gap-3 rounded-xl text-sm font-medium border border-transparent opacity-80 hover:opacity-100 transition-all cursor-pointer`}
         >
           <Palette className="w-[18px] h-[18px] shrink-0" style={{ color: 'var(--bloom-accent)' }} />
           {!sidebarCollapsed && <span className="truncate text-[13px]">{currentThemeLabel}</span>}
         </button>
+
+        {!isStandalone && onOpenInstall && (
+          <button
+            type="button"
+            onClick={onOpenInstall}
+            aria-label="Install Bloom app"
+            title="Install Bloom App"
+            className={`bloom-nav-hover w-full flex items-center ${
+              sidebarCollapsed ? 'justify-center px-0' : 'justify-start px-3'
+            } min-h-[38px] gap-3 rounded-xl text-sm font-medium border border-transparent opacity-80 hover:opacity-100 transition-all cursor-pointer`}
+          >
+            <Download className="w-[18px] h-[18px] shrink-0 text-[#4B8BF5]" />
+            {!sidebarCollapsed && <span className="text-[13px]">Install App</span>}
+          </button>
+        )}
 
         <button
           type="button"
           onClick={onOpenFeedback}
           aria-label="Send feedback"
           title="Send Feedback"
-          className={`w-full flex items-center ${
+          className={`bloom-nav-hover w-full flex items-center ${
             sidebarCollapsed ? 'justify-center px-0' : 'justify-start px-3'
-          } min-h-[38px] gap-3 rounded-xl text-sm font-medium border border-transparent opacity-80 hover:opacity-100 hover:bg-white/5 transition-all cursor-pointer`}
+          } min-h-[38px] gap-3 rounded-xl text-sm font-medium border border-transparent opacity-80 hover:opacity-100 transition-all cursor-pointer`}
         >
           <MessageSquareHeart className="w-[18px] h-[18px] shrink-0 text-[#E58D9D]" />
           {!sidebarCollapsed && <span className="text-[13px]">Feedback</span>}
@@ -193,9 +208,9 @@ export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
           onClick={switchUserSession}
           aria-label="Switch user or start new profile"
           title="Switch User"
-          className={`w-full flex items-center ${
+          className={`bloom-nav-hover w-full flex items-center ${
             sidebarCollapsed ? 'justify-center px-0' : 'justify-start px-3'
-          } min-h-[38px] gap-3 rounded-xl text-sm font-medium border border-transparent opacity-80 hover:opacity-100 hover:bg-white/5 transition-all cursor-pointer`}
+          } min-h-[38px] gap-3 rounded-xl text-sm font-medium border border-transparent opacity-80 hover:opacity-100 transition-all cursor-pointer`}
         >
           <UserRoundPlus className="w-[18px] h-[18px] shrink-0 text-[#7ED493]" />
           {!sidebarCollapsed && <span className="text-[13px]">Switch User</span>}
@@ -210,8 +225,8 @@ export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
             sidebarCollapsed ? 'justify-center px-0' : 'justify-start px-3'
           } min-h-[38px] gap-3 rounded-xl text-sm font-medium border transition-all cursor-pointer ${
             activeTab === 'settings'
-              ? 'bg-white/10 border-white/15'
-              : 'border-transparent opacity-80 hover:opacity-100 hover:bg-white/5'
+              ? 'bloom-nav-active'
+              : 'bloom-nav-hover border-transparent opacity-80 hover:opacity-100'
           }`}
         >
           <SettingsIcon className="w-[18px] h-[18px] shrink-0" />
@@ -220,8 +235,9 @@ export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
 
         <div
           title={`Level ${forestStats.level} · ${forestStats.xpIntoLevel}/${forestStats.xpPerLevel} XP`}
+          style={sidebarCollapsed ? undefined : { backgroundColor: 'var(--bloom-surface-alt)' }}
           className={`flex items-center ${
-            sidebarCollapsed ? 'justify-center' : 'gap-3 px-2.5 py-1.5 rounded-xl bg-white/[0.03]'
+            sidebarCollapsed ? 'justify-center' : 'gap-3 px-2.5 py-1.5 rounded-xl'
           }`}
         >
           <div className="relative w-9 h-9 flex items-center justify-center shrink-0">
@@ -246,16 +262,16 @@ export default function Sidebar({ onOpenQuickAdd, onOpenFeedback }) {
                 strokeDashoffset={ringOffset}
               />
             </svg>
-            <span className="absolute text-[11px] font-bold text-[#F3F4F6] tabular-nums">
+            <span className="absolute text-[11px] font-bold text-[var(--bloom-text)] tabular-nums">
               {forestStats.level}
             </span>
           </div>
           {!sidebarCollapsed && (
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-[#E5E7EB] leading-none">
+              <p className="text-xs font-semibold text-[var(--bloom-text)] leading-none">
                 Level {forestStats.level}
               </p>
-              <p className="text-[11px] text-[#8B919E] mt-1">
+              <p className="text-[11px] text-[var(--bloom-muted)] mt-1">
                 {forestStats.xpIntoLevel}/{forestStats.xpPerLevel} XP
               </p>
             </div>

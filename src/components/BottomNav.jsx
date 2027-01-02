@@ -43,7 +43,7 @@ export default function BottomNav({ onOpenQuickAdd, onOpenEverything, everything
         borderColor: 'var(--bloom-border)',
         color: 'var(--bloom-text)',
       }}
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-md border-t px-2 pt-1.5 pb-safe shadow-[0_-8px_24px_rgba(0,0,0,0.22)]"
+      className="bloom-glass-pill md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-x-0 border-b-0 px-2 pt-1.5 pb-safe shadow-[0_-10px_30px_rgba(0,0,0,0.24)]"
     >
       <div className="grid grid-cols-5 items-center gap-1 max-w-lg mx-auto">
         {renderNavBtn({

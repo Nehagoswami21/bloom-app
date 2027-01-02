@@ -13,6 +13,7 @@ import TodayScheduleWidget from '../components/widgets/TodayScheduleWidget';
 import LibraryShelfWidget from '../components/widgets/LibraryShelfWidget';
 import SleepTracker from '../components/widgets/SleepTracker';
 import ForestWidget from '../components/widgets/ForestWidget';
+import LifeBalanceWidget from '../components/widgets/LifeBalanceWidget';
 import BreatheWidget from '../components/widgets/BreatheWidget';
 import ConsistencyHeatmapWidget from '../components/widgets/ConsistencyHeatmapWidget';
 
@@ -166,29 +167,31 @@ function FlowerVineTracker({ habits, today }) {
                 <g className="animate-bloom-pop" style={{ transformOrigin: '0px 0px' }}>
                   {/* Calyx shadow */}
                   <circle cx="0" cy="1.8" r="7.4" fill="rgba(14, 24, 18, 0.22)" />
-                  {/* Back shadow petals for 3D depth */}
+                  {/* Back notched shadow petals for 3D depth */}
                   {[36, 108, 180, 252, 324].map((deg) => (
-                    <ellipse
+                    <path
                       key={`back_${deg}`}
-                      cx="0"
-                      cy="-6.2"
-                      rx="3.3"
-                      ry="5.4"
-                      fill={petal}
-                      opacity="0.68"
+                      d="M 0 0 C -3.6 -3.2, -4.4 -9.5, -1 -11.2 L 0 -9.6 L 1 -11.2 C 4.4 -9.5, 3.6 -3.2, 0 0 Z"
+                      fill={theme.accent || petal}
+                      opacity="0.58"
                       transform={`rotate(${deg})`}
                     />
                   ))}
-                  {/* Front sunlit petals + specular sheen */}
+                  {/* Front sunlit notched petals with delicate midrib highlight */}
                   {[0, 72, 144, 216, 288].map((deg) => (
                     <g key={`front_${deg}`} transform={`rotate(${deg})`}>
-                      <ellipse cx="0" cy="-6.4" rx="3.4" ry="5.5" fill={petal} />
-                      <ellipse cx="-0.7" cy="-6.8" rx="1.2" ry="3.2" fill="rgba(255,255,255,0.42)" />
+                      <path
+                        d="M 0 0 C -3.8 -3.2, -4.5 -9.8, -1.1 -11.5 L 0 -9.8 L 1.1 -11.5 C 4.5 -9.8, 3.8 -3.2, 0 0 Z"
+                        fill={petal}
+                      />
+                      <ellipse cx="-0.6" cy="-6.6" rx="1.1" ry="3.2" fill="rgba(255,255,255,0.46)" />
                     </g>
                   ))}
-                  {/* Raised 3D golden flower center */}
-                  <circle cx="0" cy="0" r="3.6" fill="url(#vineFlowerCore)" />
-                  <circle cx="-1" cy="-1.1" r="1.1" fill="rgba(255,255,255,0.65)" />
+                  {/* Raised 3D golden flower center with pollen stipple */}
+                  <circle cx="0" cy="0" r="3.4" fill="url(#vineFlowerCore)" />
+                  {[[-1.1, -0.9], [1, -1], [0.2, 1.1], [-1, 0.9]].map(([dx, dy], k) => (
+                    <circle key={k} cx={dx} cy={dy} r="0.65" fill="rgba(255,250,214,0.88)" />
+                  ))}
                 </g>
               ) : (
                 <g>
@@ -234,12 +237,12 @@ function FocusCard({ id, activeId, onHover, onFocusCard, className = '', childre
       onPointerDown={(e) => {
         if (e.pointerType === 'mouse') onFocusCard(id);
       }}
-      className={`transition-all duration-300 ease-out rounded-2xl ${
+      className={`transition-all duration-300 ease-out rounded-3xl ${
         isFocused
-          ? 'scale-[1.015] sm:scale-[1.03] z-20 relative shadow-[0_20px_44px_-12px_rgba(0,0,0,0.48),0_0_24px_-8px_var(--bloom-accent)]'
+          ? '-translate-y-0.5 z-20 relative shadow-[0_24px_48px_-16px_rgba(0,0,0,0.38),0_0_0_1px_var(--bloom-accent)]'
           : isDimmed
-          ? 'scale-100 opacity-90 z-0'
-          : 'scale-100 opacity-100 z-0'
+          ? 'translate-y-0 opacity-[0.94] z-0'
+          : 'translate-y-0 opacity-100 z-0'
       } ${className}`}
     >
       {children}
@@ -379,14 +382,14 @@ export default function Today() {
           onFocusCard={setFocusedId}
           className="lg:col-span-8"
         >
-          <section className="rounded-2xl bg-[#1B1D22] border border-[#2A2D35] p-5 shadow-bloom space-y-4 text-[#F3F4F6]">
+          <section className="bloom-glass-card rounded-3xl p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-serif text-xl sm:text-2xl font-medium text-[#F9FAFB]">
+                  <h2 className="font-serif text-xl sm:text-2xl font-medium">
                     Habits
                   </h2>
-                  <p className="text-xs text-[#9CA3AF] mt-0.5">
+                  <p style={{ color: 'var(--bloom-muted)' }} className="text-xs mt-0.5">
                     {completedToday} of {data.habits.length} done
                   </p>
                 </div>
@@ -396,7 +399,11 @@ export default function Today() {
                   onClick={() => openCreateHabitModal('habit')}
                   aria-label="Plant another habit"
                   title="Plant another habit"
-                  className="sm:hidden w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/12 border border-[#2E323D] text-[#E5E7EB] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  style={{
+                    backgroundColor: 'var(--bloom-surface-alt)',
+                    borderColor: 'var(--bloom-border)',
+                  }}
+                  className="sm:hidden w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer shrink-0 hover:opacity-85"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -409,7 +416,11 @@ export default function Today() {
                   onClick={() => openCreateHabitModal('habit')}
                   aria-label="Plant another habit"
                   title="Plant another habit"
-                  className="hidden sm:flex w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/12 border border-[#2E323D] text-[#E5E7EB] items-center justify-center transition-colors cursor-pointer shrink-0"
+                  style={{
+                    backgroundColor: 'var(--bloom-surface-alt)',
+                    borderColor: 'var(--bloom-border)',
+                  }}
+                  className="hidden sm:flex w-9 h-9 rounded-full border items-center justify-center transition-colors cursor-pointer shrink-0 hover:opacity-85"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -436,16 +447,22 @@ export default function Today() {
                       role="tab"
                       aria-selected={active}
                       onClick={() => setHabitFilter(tab.id)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
+                      style={
                         active
-                          ? 'bg-[#4B8BF5] text-white shadow-xs'
-                          : 'bg-white/[0.05] hover:bg-white/10 text-[#9CA3AF]'
+                          ? { backgroundColor: 'var(--bloom-accent)', color: '#FFFFFF' }
+                          : {
+                              backgroundColor: 'var(--bloom-surface-alt)',
+                              color: 'var(--bloom-muted)',
+                            }
+                      }
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
+                        active ? 'shadow-xs' : 'hover:opacity-85'
                       }`}
                     >
                       <span>{tab.label}</span>
                       <span
                         className={`text-[10.5px] tabular-nums ${
-                          active ? 'text-white/85' : 'text-[#6B7280]'
+                          active ? 'text-white/85' : 'opacity-65'
                         }`}
                       >
                         {tab.count}
@@ -456,7 +473,7 @@ export default function Today() {
               </div>
             )}
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
               {visibleHabits.map((habit) => (
                 <HabitCard
                   key={habit.id}
@@ -467,8 +484,14 @@ export default function Today() {
               ))}
 
               {visibleHabits.length === 0 && data.habits.length > 0 && (
-                <div className="col-span-2 sm:col-span-3 md:col-span-4 rounded-2xl bg-white/[0.03] border border-dashed border-[#2E323D] py-7 px-4 text-center">
-                  <p className="font-serif text-base text-[#E5E7EB]">
+                <div
+                  style={{
+                    backgroundColor: 'var(--bloom-surface-alt)',
+                    borderColor: 'var(--bloom-border)',
+                  }}
+                  className="col-span-2 sm:col-span-3 md:col-span-4 rounded-2xl border border-dashed py-7 px-4 text-center"
+                >
+                  <p className="font-serif text-base">
                     {habitFilter === 'todo'
                       ? 'Every habit is in bloom today ✨'
                       : 'Tap any habit to bloom it today'}
@@ -600,6 +623,9 @@ export default function Today() {
           <FocusCard id="mood" activeId={activeId} onHover={setHoveredId} onFocusCard={setFocusedId}>
             <MoodCheckIn />
           </FocusCard>
+          <FocusCard id="top3" activeId={activeId} onHover={setHoveredId} onFocusCard={setFocusedId}>
+            <TopThreeWidget />
+          </FocusCard>
         </div>
       </div>
 
@@ -608,16 +634,16 @@ export default function Today() {
         <HealthLogWidget />
       </FocusCard>
 
-      {/* ROW 3 — Top 3 today (4 cols) + Today's schedule (8 cols) */}
+      {/* ROW 3 — Sleep Arc (4 cols) + Today's schedule (8 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <FocusCard
-          id="top3"
+          id="sleep"
           activeId={activeId}
           onHover={setHoveredId}
           onFocusCard={setFocusedId}
           className="lg:col-span-4 flex flex-col [&>section]:flex-1"
         >
-          <TopThreeWidget />
+          <SleepTracker />
         </FocusCard>
         <FocusCard
           id="schedule"
@@ -630,39 +656,32 @@ export default function Today() {
         </FocusCard>
       </div>
 
-      {/* ROW 4 — Library Bookshelf (8 cols) + Sleep Arc (4 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <FocusCard
-          id="library"
-          activeId={activeId}
-          onHover={setHoveredId}
-          onFocusCard={setFocusedId}
-          className="lg:col-span-8 flex flex-col [&>section]:flex-1"
-        >
-          <LibraryShelfWidget />
-        </FocusCard>
-        <FocusCard
-          id="sleep"
-          activeId={activeId}
-          onHover={setHoveredId}
-          onFocusCard={setFocusedId}
-          className="lg:col-span-4 flex flex-col [&>section]:flex-1"
-        >
-          <SleepTracker />
-        </FocusCard>
-      </div>
+      {/* ROW 4 — Library Bookshelf (full balanced showcase width) */}
+      <FocusCard id="library" activeId={activeId} onHover={setHoveredId} onFocusCard={setFocusedId}>
+        <LibraryShelfWidget />
+      </FocusCard>
 
-      {/* ROW 5 — Forest Tall Card (6 cols) + Breathe & Consistency Stack (6 cols) */}
+      {/* ROW 5 — 3D Companion Forest + Life Balance (6 cols) + Breathe & Consistency Stack (6 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <FocusCard
-          id="forest"
-          activeId={activeId}
-          onHover={setHoveredId}
-          onFocusCard={setFocusedId}
-          className="lg:col-span-6 flex flex-col [&>section]:flex-1"
-        >
-          <ForestWidget />
-        </FocusCard>
+        <div className="lg:col-span-6 flex flex-col gap-4">
+          <FocusCard
+            id="forest"
+            activeId={activeId}
+            onHover={setHoveredId}
+            onFocusCard={setFocusedId}
+            className="flex flex-col [&>section]:flex-1"
+          >
+            <ForestWidget />
+          </FocusCard>
+          <FocusCard
+            id="balance"
+            activeId={activeId}
+            onHover={setHoveredId}
+            onFocusCard={setFocusedId}
+          >
+            <LifeBalanceWidget />
+          </FocusCard>
+        </div>
 
         <div className="lg:col-span-6 flex flex-col gap-4">
           <FocusCard

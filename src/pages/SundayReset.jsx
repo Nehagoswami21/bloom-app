@@ -186,7 +186,12 @@ export default function SundayReset() {
               value={resetEntry.proudOf || ''}
               onChange={(e) => saveSundayReset(weekStart, { proudOf: e.target.value })}
               placeholder="Write one or two warm thoughts..."
-              className="mt-1.5 w-full p-3.5 rounded-2xl bg-white/90 border border-[#ECD6CC] text-sm text-[#2F2A25] focus:outline-none focus:ring-2 focus:ring-[#D9B6A8]"
+              style={{
+                backgroundColor: 'var(--bloom-surface-alt)',
+                borderColor: 'var(--bloom-border)',
+                color: 'var(--bloom-text)',
+              }}
+              className="mt-1.5 w-full p-3.5 rounded-2xl border text-sm focus:outline-none focus:ring-2 focus:ring-[#D9B6A8]"
             />
           </label>
 
@@ -199,7 +204,12 @@ export default function SundayReset() {
               value={resetEntry.letGo || ''}
               onChange={(e) => saveSundayReset(weekStart, { letGo: e.target.value })}
               placeholder="Release lingering tension or unfinished pressure..."
-              className="mt-1.5 w-full p-3.5 rounded-2xl bg-white/90 border border-[#ECD6CC] text-sm text-[#2F2A25] focus:outline-none focus:ring-2 focus:ring-[#D9B6A8]"
+              style={{
+                backgroundColor: 'var(--bloom-surface-alt)',
+                borderColor: 'var(--bloom-border)',
+                color: 'var(--bloom-text)',
+              }}
+              className="mt-1.5 w-full p-3.5 rounded-2xl border text-sm focus:outline-none focus:ring-2 focus:ring-[#D9B6A8]"
             />
           </label>
 
@@ -212,7 +222,12 @@ export default function SundayReset() {
               value={resetEntry.nextWeekFocus || ''}
               onChange={(e) => saveSundayReset(weekStart, { nextWeekFocus: e.target.value })}
               placeholder="e.g., Protect 20 minutes of reading before sleep"
-              className="mt-1.5 w-full min-h-[46px] px-4 rounded-2xl bg-white/90 border border-[#ECD6CC] text-sm text-[#2F2A25] focus:outline-none focus:ring-2 focus:ring-[#D9B6A8]"
+              style={{
+                backgroundColor: 'var(--bloom-surface-alt)',
+                borderColor: 'var(--bloom-border)',
+                color: 'var(--bloom-text)',
+              }}
+              className="mt-1.5 w-full min-h-[46px] px-4 rounded-2xl border text-sm focus:outline-none focus:ring-2 focus:ring-[#D9B6A8]"
             />
           </label>
         </section>

@@ -174,7 +174,12 @@ export default function Notes() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search notes..."
             aria-label="Search notes"
-            className="w-full min-h-[44px] pl-11 pr-4 rounded-2xl bg-white border border-[#EAE2D6] text-sm text-[#2F2A25] focus:outline-none focus:ring-2 focus:ring-[#C5D8C0]"
+            style={{
+              backgroundColor: 'var(--bloom-surface)',
+              borderColor: 'var(--bloom-border)',
+              color: 'var(--bloom-text)',
+            }}
+            className="w-full min-h-[44px] pl-11 pr-4 rounded-2xl border text-sm focus:outline-none focus:ring-2 focus:ring-[#C5D8C0]"
           />
         </div>
       </div>
@@ -204,14 +209,24 @@ export default function Notes() {
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
                     aria-label="Edit note title"
-                    className="w-full min-h-[42px] px-3.5 rounded-xl bg-white/90 border border-white text-sm font-semibold text-[#2F2A25] focus:outline-none"
+                    style={{
+                      backgroundColor: 'var(--bloom-surface)',
+                      borderColor: 'var(--bloom-border)',
+                      color: 'var(--bloom-text)',
+                    }}
+                    className="w-full min-h-[42px] px-3.5 rounded-xl border text-sm font-semibold focus:outline-none"
                   />
                   <textarea
                     rows={4}
                     value={editContent}
                     onChange={(e) => setEditContent(e.target.value)}
                     aria-label="Edit note content"
-                    className="w-full p-3.5 rounded-xl bg-white/90 border border-white text-sm text-[#2F2A25] leading-relaxed focus:outline-none"
+                    style={{
+                      backgroundColor: 'var(--bloom-surface)',
+                      borderColor: 'var(--bloom-border)',
+                      color: 'var(--bloom-text)',
+                    }}
+                    className="w-full p-3.5 rounded-xl border text-sm leading-relaxed focus:outline-none"
                   />
                   <input
                     type="text"
@@ -219,7 +234,12 @@ export default function Notes() {
                     onChange={(e) => setEditTags(e.target.value)}
                     placeholder="Comma-separated tags"
                     aria-label="Edit note tags"
-                    className="w-full min-h-[40px] px-3.5 rounded-xl bg-white/90 border border-white text-xs text-[#2F2A25] focus:outline-none"
+                    style={{
+                      backgroundColor: 'var(--bloom-surface)',
+                      borderColor: 'var(--bloom-border)',
+                      color: 'var(--bloom-text)',
+                    }}
+                    className="w-full min-h-[40px] px-3.5 rounded-xl border text-xs focus:outline-none"
                   />
                   <div className="flex items-center justify-between pt-1">
                     <div className="flex items-center gap-1.5">

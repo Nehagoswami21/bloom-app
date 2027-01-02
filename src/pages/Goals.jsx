@@ -140,9 +140,14 @@ export default function Goals() {
               onClick={() => setViewMode('goals')}
               className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                 viewMode === 'goals'
-                  ? 'bg-white text-[#141518]'
+                  ? 'shadow-xs'
                   : 'text-[#9CA3AF] hover:text-white'
               }`}
+              style={
+                viewMode === 'goals'
+                  ? { backgroundColor: '#FFFFFF', color: '#141518' }
+                  : undefined
+              }
             >
               Goals
             </button>
@@ -153,9 +158,14 @@ export default function Goals() {
               onClick={() => setViewMode('board')}
               className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                 viewMode === 'board'
-                  ? 'bg-white text-[#141518]'
+                  ? 'shadow-xs'
                   : 'text-[#9CA3AF] hover:text-white'
               }`}
+              style={
+                viewMode === 'board'
+                  ? { backgroundColor: '#FFFFFF', color: '#141518' }
+                  : undefined
+              }
             >
               2027 board
             </button>

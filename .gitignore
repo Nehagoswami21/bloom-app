@@ -5,3 +5,4 @@ android/.gradle/
 .gradle/
 .env
 *.local
+user_data.json

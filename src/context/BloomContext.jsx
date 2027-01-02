@@ -289,6 +289,11 @@ export const HERO_SCENES = {
     label: 'Koi Pond',
     subtitle: 'Ripples & lotus blooms',
   },
+  'winter-village': {
+    id: 'winter-village',
+    label: 'Christmas village',
+    subtitle: 'Fairy lights & cozy snow',
+  },
 };
 
 export function resolveSeason(seasonMode = 'auto') {
@@ -720,7 +725,7 @@ function buildSeedState() {
       },
       {
         id: 'goal_2',
-        title: 'Read 24 books in 2026',
+        title: `Read 24 books in ${new Date().getFullYear()}`,
         subtitle: 'Slow evening pages instead of late scrolling',
         category: 'Learning',
         color: 'lavender',
@@ -1630,10 +1635,33 @@ export function BloomProvider({ children }) {
         setData(buildEmptyState());
       },
       updateProfile: (patch) =>
-        setData((prev) => ({
-          ...prev,
-          profile: { ...prev.profile, ...patch },
-        })),
+        setData((prev) => {
+          const nextProfile = { ...prev.profile, ...patch };
+          let nextHabits = prev.habits;
+          if (Object.prototype.hasOwnProperty.call(patch, 'dailyWaterGoal')) {
+            const today = getTodayKey();
+            const nextGoal = Math.max(1, Math.min(12, Number(patch.dailyWaterGoal) || 8));
+            nextProfile.dailyWaterGoal = nextGoal;
+            const todayWater = prev.waterByDate?.[today] ?? 0;
+            const reachedGoal = todayWater >= nextGoal;
+            nextHabits = prev.habits.map((h) => {
+              if (!isWaterHabit(h)) return h;
+              const hasToday = h.completedDates.includes(today);
+              if (reachedGoal && !hasToday) {
+                return { ...h, completedDates: [...h.completedDates, today] };
+              }
+              if (!reachedGoal && hasToday) {
+                return { ...h, completedDates: h.completedDates.filter((d) => d !== today) };
+              }
+              return h;
+            });
+          }
+          return {
+            ...prev,
+            profile: nextProfile,
+            habits: nextHabits,
+          };
+        }),
       cycleRoomTheme: () =>
         setData((prev) => {
           const keys = Object.keys(ROOM_THEMES);
@@ -1812,13 +1840,25 @@ export function BloomProvider({ children }) {
           });
 
           let nextWaterByDate = prev.waterByDate;
+          let nextBonusXpByDate = prev.bonusXpByDate;
           if (isWaterHabit(targetHabit)) {
             const goal = prev.profile.dailyWaterGoal || 8;
             const currentWater = prev.waterByDate[dateKey] ?? 0;
+            const nextWater = willComplete
+              ? Math.max(currentWater, goal)
+              : Math.min(currentWater, Math.max(0, goal - 1));
             nextWaterByDate = {
               ...prev.waterByDate,
-              [dateKey]: willComplete ? Math.max(currentWater, goal) : 0,
+              [dateKey]: nextWater,
             };
+            const waterDelta = nextWater - currentWater;
+            if (waterDelta !== 0) {
+              const prevBonusMap = prev.bonusXpByDate || {};
+              nextBonusXpByDate = {
+                ...prevBonusMap,
+                [dateKey]: Math.max(0, (prevBonusMap[dateKey] || 0) + waterDelta * 2),
+              };
+            }
           }
 
           // Auto-increment/decrement any Goal linked to this habit
@@ -1869,6 +1909,7 @@ export function BloomProvider({ children }) {
             ...prev,
             habits: nextHabits,
             waterByDate: nextWaterByDate,
+            bonusXpByDate: nextBonusXpByDate,
             goals: nextGoals,
             dayOffBank: { passes: nextPasses, progress: nextProgress },
             herbarium: nextHerbarium,
@@ -2101,6 +2142,18 @@ export function BloomProvider({ children }) {
           ...prev,
           timeBlocks: prev.timeBlocks.filter((b) => b.id !== id),
         })),
+      toggleTimeBlockDone: (id, dateKey = getTodayKey()) =>
+        setData((prev) => {
+          const map = prev.completedBlocksByDate || {};
+          const list = Array.isArray(map[dateKey]) ? map[dateKey] : [];
+          const nextList = list.includes(id)
+            ? list.filter((x) => x !== id)
+            : [...list, id];
+          return {
+            ...prev,
+            completedBlocksByDate: { ...map, [dateKey]: nextList },
+          };
+        }),
 
       // Goals
       addGoal: ({
