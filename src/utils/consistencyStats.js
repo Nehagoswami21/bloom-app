@@ -141,3 +141,93 @@ export function getWindowConsistency(data, countsByDate, todayKey, windowDays = 
     nextHint,
   };
 }
+
+/**
+ * Computes current calendar-month tree growth (resets to Stage 0 Seed each month)
+ * based on active consistent days elapsed in the month and habit completion rate.
+ */
+export function getMonthlyTreeProgress(data, countsByDate, todayKey) {
+  const [yr, mo, dy] = todayKey.split('-').map(Number);
+  const daysInMonth = new Date(yr, mo, 0).getDate();
+  const monthPrefix = `${yr}-${String(mo).padStart(2, '0')}-`;
+  const monthName = new Date(yr, mo - 1, 1).toLocaleDateString(undefined, { month: 'long' });
+
+  let activeDays = 0;
+  let restDays = 0;
+  for (let day = 1; day <= dy; day += 1) {
+    const key = `${monthPrefix}${String(day).padStart(2, '0')}`;
+    const c = countsByDate[key] || 0;
+    const isRest =
+      Array.isArray(data.healthByDate?.[key]?.symptoms) &&
+      data.healthByDate[key].symptoms.length > 0;
+    if (isRest) restDays += 1;
+    if (c > 0 || isRest) activeDays += 1;
+  }
+
+  const habits = data.habits || [];
+  let habitHits = 0;
+  for (const h of habits) {
+    for (const d of h.completedDates || []) {
+      if (d.startsWith(monthPrefix) && d <= todayKey) {
+        habitHits += 1;
+      }
+    }
+  }
+
+  const elapsedConsistencyPct =
+    dy > 0
+      ? Math.min(
+          100,
+          Math.round(
+            ((activeDays / dy) * 0.6 +
+              (habits.length > 0 ? Math.min(1, habitHits / (habits.length * dy)) : activeDays / dy) * 0.4) *
+              100
+          )
+        )
+      : 0;
+
+  // Target ~22 consistent days in a month to reach full canopy bloom (scales 0..100%)
+  const targetDays = Math.min(22, Math.max(18, Math.round(daysInMonth * 0.72)));
+  const dayProgress = Math.min(1, activeDays / targetDays);
+  const habitFactor = habits.length > 0 ? Math.min(1, habitHits / (habits.length * Math.max(4, dy))) : dayProgress;
+  const pct = activeDays === 0 ? 0 : Math.min(100, Math.round((dayProgress * 0.8 + habitFactor * 0.2) * 100));
+
+  let stage = 0;
+  let stageLabel = 'Seed';
+  let nextHint = `Check in today to sprout your ${monthName} seed`;
+
+  if (activeDays === 0 || pct === 0) {
+    stage = 0;
+    stageLabel = 'Seed';
+    nextHint = `Check in today to sprout your ${monthName} seed`;
+  } else if (pct < 20) {
+    stage = 1;
+    stageLabel = 'Sprout';
+    nextHint = `${Math.max(1, 5 - activeDays)} more consistent days for a sapling`;
+  } else if (pct < 45) {
+    stage = 2;
+    stageLabel = 'Sapling';
+    nextHint = 'Keep daily check-ins going to grow budding boughs';
+  } else if (pct < 75) {
+    stage = 3;
+    stageLabel = 'Young Tree';
+    nextHint = 'Reach 75% monthly growth for full canopy bloom';
+  } else {
+    stage = 4;
+    stageLabel = 'Full Bloom';
+    nextHint = `${monthName} tree is in radiant full bloom`;
+  }
+
+  return {
+    monthName,
+    dayOfMonth: dy,
+    daysInMonth,
+    activeDays,
+    restDays,
+    elapsedConsistencyPct,
+    pct,
+    stage,
+    stageLabel,
+    nextHint,
+  };
+}
